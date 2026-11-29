@@ -114,6 +114,18 @@ h1, h2 { text-wrap:balance; letter-spacing:-0.3px; margin:0; }
 .fb.right { border-color:var(--ok); } .fb.wrong { border-color:var(--no); }
 .fb b { display:block; }
 .fb .ex { color:var(--muted); font-size:15px; }
+/* 묶음 OX: 문장마다 ○/× → 한 번에 채점 (틀린 것 고르기·옳은 것 개수 유형 대비) */
+.multi { display:flex; flex-direction:column; gap:6px; max-width:72ch; }
+.mrow { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:4px 10px; align-items:center; border:1px solid var(--line); border-radius:var(--r-sm); padding:8px 10px; }
+.mrow .m { color:var(--muted); }
+.mrow .mb { display:flex; gap:6px; }
+.mrow .mo { min-height:40px; min-width:48px; justify-content:center; font-size:17px; font-weight:700; padding:4px 10px; }
+.mo.sel { border-color:var(--action); background:color-mix(in srgb, var(--action) 12%, var(--surface)); }
+.mrow.right { border-color:var(--ok); background:var(--ok-soft); }
+.mrow.wrong { border-color:var(--no); background:var(--no-soft); }
+.mex { grid-column:2 / -1; font-size:15px; color:var(--muted); }
+.mex:empty { display:none; }
+.multi > .btn { align-self:flex-start; margin-top:4px; }
 .src { margin-top:8px; font-size:13px; color:var(--muted); }
 .notes { padding:14px 20px; font-size:14px; color:var(--muted); }
 .notes a { color:var(--action); }
@@ -327,7 +339,7 @@ const SUBJECTS = [
   { id:"korean",  name:"국어",     course:"공통국어2", units:UNITS },
   { id:"math",    name:"수학",     course:"공통수학2", units:[] },
   { id:"english", name:"영어",     course:"공통영어2", units:[] },
-  { id:"history", name:"한국사",   course:"한국사2",   units:[] },
+  { id:"history", name:"한국사",   course:"한국사2",   units:[], cram:true },  /* cram = 하루 안 복습(틀리면 1시간 뒤) */
   { id:"social",  name:"사회",     course:"통합사회2", units:[] },
   { id:"science", name:"과학",     course:"통합과학2", units:[] },
 ];
@@ -345,12 +357,17 @@ const ALLWORKS = SUBJECTS.flatMap(s => s.units.flatMap(u => u.items));
 const subjectOf = wid => SUBJECTS.find(s => s.units.some(u => u.items.includes(wid)));
 
 function allQ(wid) { const w = WORKS[wid]; return [...w.concept.map((q,i)=>["concept",i,q]), ...w.practice.map((q,i)=>["practice",i,q])]; }
+/* 벼락치기 과목(cram): 틀리면 1시간 뒤, 맞히면 3·8시간 뒤(자기 전), 1·3일 뒤 */
+const CRAM_H = [3, 8, 24, 72];
 function record(wid, kind, i, ok) {
-  const r = W(wid).q, k = kind + "-" + i, prev = r[k];
-  const box = ok ? Math.min((prev ? prev.box : 0) + 1, GAPS.length - 1) : 0;
-  r[k] = { ok, box, due: ok ? addDays(GAPS[box]) : addDays(1) }; save();
+  const r = W(wid).q, k = kind + "-" + i, prev = r[k], cram = (subjectOf(wid) || {}).cram;
+  const gaps = cram ? CRAM_H : GAPS;
+  const box = ok ? Math.min((prev ? prev.box : 0) + 1, gaps.length - 1) : 0;
+  const due = cram ? Date.now() + (ok ? gaps[box] : 1) * 3600e3 : (ok ? addDays(GAPS[box]) : addDays(1));
+  r[k] = { ok, box, due }; save();
 }
-function dueList() { const out = []; ALLWORKS.forEach(wid => allQ(wid).forEach(([kind,i,q]) => { const r = W(wid).q[kind+"-"+i]; if (r && r.due <= today()) out.push([wid,kind,i,q]); })); return out; }
+const isDue = d => typeof d === "number" ? d <= Date.now() : d <= today();
+function dueList() { const out = []; ALLWORKS.forEach(wid => allQ(wid).forEach(([kind,i,q]) => { const r = W(wid).q[kind+"-"+i]; if (r && isDue(r.due)) out.push([wid,kind,i,q]); })); return out; }
 function stepsDone(wid) {
   const w = W(wid), b = Object.values(w.blanks);
   const all = kind => WORKS[wid][kind].every((q,i) => w.q[kind+"-"+i]);
@@ -447,11 +464,12 @@ function qHTML(wid, kind, i, q, numLabel, from) {
   if (q.bogi) h += `<div class="bogi"><b>&lt;보기&gt;</b><br>${esc(q.bogi)}</div>`;
   if (q.t === "mc") h += `<div class="opts">${q.o.map((o,k)=>`<button class="opt" data-pick="${k+1}"><span class="m">${CIRC[k]}</span><span>${esc(o)}</span></button>`).join("")}</div>`;
   if (q.t === "ox") h += `<div class="ox">${["○","×"].map((m,k)=>`<button class="opt" data-pick="${k===0}" aria-label="${k===0?'맞다':'틀리다'}">${m}</button>`).join("")}</div>`;
+  if (q.t === "multi") h += `<div class="multi">${q.items.map((it,k)=>`<div class="mrow" data-k="${k}"><span class="m">${"ㄱㄴㄷㄹㅁㅂㅅ"[k]}.</span><span class="ms">${esc(it.s)}</span><span class="mb"><button class="opt mo" data-mi="${k}" data-v="true" aria-label="맞다">○</button><button class="opt mo" data-mi="${k}" data-v="false" aria-label="틀리다">×</button></span><div class="mex"></div></div>`).join("")}<button class="btn primary" data-grade>${q.items.length}개 모두 채점</button></div>`;
   if (q.t === "short") h += `<form class="short"><input id="in-${kind}-${i}-${wid}" autocomplete="off" placeholder="답 쓰기" aria-label="답"><button class="btn primary">확인</button></form>`;
   h += `<div class="fbw">${r && !review ? fb(q, r.ok) : ""}</div>${q.src ? `<div class="src">참고 유형: ${esc(q.src)}</div>` : ""}</article>`;
   return h;
 }
-function ans(q) { return q.t === "mc" ? CIRC[q.a-1] + " " + q.o[q.a-1] : q.t === "ox" ? (q.a ? "○" : "×") : q.a[0]; }
+function ans(q) { if (q.t === "multi") return q.items.map((it,k)=>"ㄱㄴㄷㄹㅁㅂㅅ"[k]+(it.a?"○":"×")).join(" "); return q.t === "mc" ? CIRC[q.a-1] + " " + q.o[q.a-1] : q.t === "ox" ? (q.a ? "○" : "×") : q.a[0]; }
 function fb(q, ok) { return `<div class="fb ${ok?'right':'wrong'}"><b>${ok ? "정답" : "정답: " + esc(ans(q))}</b><span class="ex">${esc(q.ex)}</span></div>`; }
 
 function renderQuiz(wid, kind) {
@@ -466,7 +484,7 @@ function renderReview() {
   if (!review) { const due = dueList(); for (let i = due.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [due[i], due[j]] = [due[j], due[i]]; } review = { list:due, i:0, ok:0, answered:false }; }
   const R = review;
   if (R.i >= R.list.length) {
-    $("#main").innerHTML = `<div class="review done-card"><h2>${R.list.length ? "오늘 복습 끝" : "오늘 복습할 문제 없음"}</h2><p>${R.list.length ? `${R.list.length}문제 중 ${R.ok}문제 맞혔어요. 틀린 문제는 내일 다시 나와요.` : "학습지의 개념·실전 문제를 풀면 날짜에 맞춰 여기에 다시 나와요."}</p><button class="btn primary" data-go="home">학습지 목록으로</button></div>`;
+    $("#main").innerHTML = `<div class="review done-card"><h2>${R.list.length ? "오늘 복습 끝" : "오늘 복습할 문제 없음"}</h2><p>${R.list.length ? `${R.list.length}문제 중 ${R.ok}문제 맞혔어요. 틀린 문제는 다시 나와요(한국사는 1시간 뒤, 그 밖은 내일).` : "학습지의 개념·실전 문제를 풀면 날짜에 맞춰 여기에 다시 나와요."}</p><button class="btn primary" data-go="home">학습지 목록으로</button></div>`;
     review = null; renderTop(); return;
   }
   const [wid, kind, i, q] = R.list[R.i];
@@ -475,10 +493,10 @@ function renderReview() {
     <div class="next"><button class="btn primary" id="nextq" disabled>다음 문제 →</button></div></section></div>`;
 }
 
-function answer(art, ok, q) {
+function answer(art, ok, q, note) {
   const [wid, kind, i] = art.dataset.id.split("|");
   record(wid, kind, +i, ok);
-  $(".fbw", art).innerHTML = fb(q, ok);
+  $(".fbw", art).innerHTML = q.t === "multi" ? `<div class="fb ${ok?'right':'wrong'}"><b>${ok ? "전부 정답" : esc(note) + " — 하나라도 틀리면 실제 시험에선 오답"}</b><span class="ex">${esc(q.ex || "")}</span></div>` : fb(q, ok);
   if (review) { if (!review.answered) { review.answered = true; if (ok) review.ok++; } $("#nextq").disabled = false; $("#nextq").focus(); }
   else { const b = $(`.steps [data-step="${kind==="concept"?2:3}"]`); if (b) b.classList.toggle("done", stepsDone(wid)[kind==="concept"?2:3]); }
   renderTop();
@@ -497,6 +515,25 @@ document.addEventListener("click", e => {
   if (t.hasAttribute("data-hide")) { hideNotes = !hideNotes; t.textContent = hideNotes ? "필기 보이기" : "필기 가리기"; post({ cmd:"mode", mode: hideNotes ? "clean" : "notes" }); return; }
   if (t.dataset.cmd) { post({ cmd:t.dataset.cmd }); return; }
   if (t.id === "nextq") { review.i++; review.answered = false; renderReview(); return; }
+  if (t.dataset.mi !== undefined) {
+    if (review && review.answered) return;
+    const row = t.closest(".mrow"); row.querySelectorAll(".mo").forEach(b => b.classList.toggle("sel", b === t)); return;
+  }
+  if (t.hasAttribute("data-grade")) {
+    const art = t.closest(".q"), [wid, kind, i] = art.dataset.id.split("|"), q = WORKS[wid][kind][+i];
+    if (review && review.answered) return;
+    const rows = [...art.querySelectorAll(".mrow")];
+    if (rows.some(r => !r.querySelector(".mo.sel"))) { t.textContent = "모든 문장에 ○/× 를 고르세요"; return; }
+    let n = 0;
+    rows.forEach((r, k) => {
+      const it = q.items[k], pick = r.querySelector(".mo.sel").dataset.v === "true", good = pick === it.a; if (good) n++;
+      r.classList.add(good ? "right" : "wrong");
+      r.querySelector(".mex").innerHTML = good ? "" : `<b>${it.a ? "맞는 문장 ○" : "틀린 문장 ×"}</b> ${esc(it.ex || "")}`;
+    });
+    t.remove();
+    answer(art, n === q.items.length, q, `${q.items.length}개 중 ${n}개 맞힘`);
+    return;
+  }
   if (t.dataset.pick !== undefined) {
     const art = t.closest(".q"), [wid, kind, i] = art.dataset.id.split("|"), q = WORKS[wid][kind][+i];
     if (review && review.answered) return;
