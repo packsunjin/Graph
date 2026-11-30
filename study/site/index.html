@@ -586,10 +586,10 @@ function record(wid, kind, i, ok) {
   const gaps = cram ? CRAM_H : GAPS;
   const box = ok ? Math.min((prev ? prev.box : 0) + 1, gaps.length - 1) : 0;
   const due = cram ? (ok ? Date.now() + gaps[box] * 3600e3 : 0) : (ok ? addDays(GAPS[box]) : addDays(1));
-  r[k] = { ok, box, due }; save();
+  r[k] = { ok, box, due, at: today() }; save();
 }
-const isDue = d => typeof d === "number" ? d <= Date.now() : d <= today();
-function dueList() { const out = []; ALLWORKS.forEach(wid => allQ(wid).forEach(([kind,i,q]) => { const r = W(wid).q[kind+"-"+i]; if (r && (isDue(r.due) || (!r.ok && (subjectOf(wid)||{}).cram))) out.push([wid,kind,i,q]); })); return out; }
+const isDue = d => typeof d === "number" ? d > 0 && d <= Date.now() : d <= today();
+function dueList() { const out = []; ALLWORKS.forEach(wid => allQ(wid).forEach(([kind,i,q]) => { const r = W(wid).q[kind+"-"+i]; if (r && (isDue(r.due) || (!r.ok && r.at === today() && (subjectOf(wid)||{}).cram))) out.push([wid,kind,i,q]); })); return out; }
 function stepsDone(wid) {
   const w = W(wid), b = Object.values(w.blanks);
   const all = kind => WORKS[wid][kind].every((q,i) => w.q[kind+"-"+i]);
