@@ -294,7 +294,7 @@ function hintOf(a, lv, extra) {
   if (lv === 0 && !extra) return "";
   const ch = [...a]; let shown = lv === 2 ? 1 : 0; shown += extra || 0;
   let k = 0;
-  return ch.map(c => { if (!/[가-힣A-Za-z0-9]/.test(c)) return c; return k++ < shown ? c : (/[가-힣]/.test(c) ? cho(c) : "·"); }).join("");
+  return ch.map(c => { if (!/[가-힣]/.test(c)) return c; return k++ < shown ? c : cho(c); }).join("");   // 숫자·영어·기호는 그대로 보여 줌
 }
 function renderBlanks(wid) {
   const w = WORKS[wid], sh = w.sheets[route.sheet || 0];
