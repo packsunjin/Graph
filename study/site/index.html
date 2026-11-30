@@ -579,17 +579,17 @@ const ALLWORKS = SUBJECTS.flatMap(s => s.units.flatMap(u => u.items));
 const subjectOf = wid => SUBJECTS.find(s => s.units.some(u => u.items.includes(wid)));
 
 function allQ(wid) { const w = WORKS[wid]; return [...w.concept.map((q,i)=>["concept",i,q]), ...w.practice.map((q,i)=>["practice",i,q])]; }
-/* 벼락치기 과목(cram): 틀리면 1시간 뒤, 맞히면 3·8시간 뒤(자기 전), 1·3일 뒤 */
+/* 벼락치기 과목(cram): 틀리면 바로 복습에 들어감, 맞히면 3·8시간 뒤, 1·3일 뒤 */
 const CRAM_H = [3, 8, 24, 72];
 function record(wid, kind, i, ok) {
   const r = W(wid).q, k = kind + "-" + i, prev = r[k], cram = (subjectOf(wid) || {}).cram;
   const gaps = cram ? CRAM_H : GAPS;
   const box = ok ? Math.min((prev ? prev.box : 0) + 1, gaps.length - 1) : 0;
-  const due = cram ? Date.now() + (ok ? gaps[box] : 1) * 3600e3 : (ok ? addDays(GAPS[box]) : addDays(1));
+  const due = cram ? (ok ? Date.now() + gaps[box] * 3600e3 : 0) : (ok ? addDays(GAPS[box]) : addDays(1));
   r[k] = { ok, box, due }; save();
 }
 const isDue = d => typeof d === "number" ? d <= Date.now() : d <= today();
-function dueList() { const out = []; ALLWORKS.forEach(wid => allQ(wid).forEach(([kind,i,q]) => { const r = W(wid).q[kind+"-"+i]; if (r && isDue(r.due)) out.push([wid,kind,i,q]); })); return out; }
+function dueList() { const out = []; ALLWORKS.forEach(wid => allQ(wid).forEach(([kind,i,q]) => { const r = W(wid).q[kind+"-"+i]; if (r && (isDue(r.due) || (!r.ok && (subjectOf(wid)||{}).cram))) out.push([wid,kind,i,q]); })); return out; }
 function stepsDone(wid) {
   const w = W(wid), b = Object.values(w.blanks);
   const all = kind => WORKS[wid][kind].every((q,i) => w.q[kind+"-"+i]);
@@ -763,7 +763,7 @@ function renderReview() {
   if (!review) { const due = dueList(); for (let i = due.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [due[i], due[j]] = [due[j], due[i]]; } review = { list:due, i:0, ok:0, answered:false }; }
   const R = review;
   if (R.i >= R.list.length) {
-    $("#main").innerHTML = `<div class="review done-card"><h2>${R.list.length ? "오늘 복습 끝" : "오늘 복습할 문제 없음"}</h2><p>${R.list.length ? `${R.list.length}문제 중 ${R.ok}문제 맞혔어요. 틀린 문제는 다시 나와요(한국사는 1시간 뒤, 그 밖은 내일).` : "학습지의 개념·실전 문제를 풀면 날짜에 맞춰 여기에 다시 나와요."}</p><button class="btn primary" data-go="home">학습지 목록으로</button></div>`;
+    $("#main").innerHTML = `<div class="review done-card"><h2>${R.list.length ? "오늘 복습 끝" : "오늘 복습할 문제 없음"}</h2><p>${R.list.length ? `${R.list.length}문제 중 ${R.ok}문제 맞혔어요. 틀린 문제는 복습에 바로 다시 나와요(국어·한국사).` : "학습지의 개념·실전 문제를 풀면 날짜에 맞춰 여기에 다시 나와요."}</p><button class="btn primary" data-go="home">학습지 목록으로</button></div>`;
     review = null; renderTop(); return;
   }
   const [wid, kind, i, q] = R.list[R.i];
