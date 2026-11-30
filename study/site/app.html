@@ -324,10 +324,12 @@ function drawBlanks() {
     /* 타이핑은 정답이 정해진 짧은 말만(원래 빈칸, 노란 말 뜻 8자 이하). 필기 문장은 말로 떠올리고 넘겨 보기 */
     const typeable = it.ans.replace(/\s/g, "").length <= 30;
     const long = !typeable, done = st[it.key];
-    const ctx = esc(it.ctx).replace("＿＿", '<mark class="gap">＿＿</mark>').replace(/\[(.+?)\]/, '<mark class="gap">$1</mark>');
+    const isNote = it.kind !== "fill" && !it.ov;
+    const ctx = isNote ? `「${esc(it.ctx.replace(/＿＿/g, "").replace(/\s+/g, " ").trim())}」`
+      : esc(it.ctx).replace("＿＿", '<mark class="gap">＿＿</mark>').replace(/\[(.+?)\]/, '<mark class="gap">$1</mark>');
     const word = it.ov ? ((it.ctx.match(/\[(.+?)\]/) || [,""])[1]).replace(/\([^)]*\)/g, "").trim() : "";
-    const Q = { "뜻 풀이":"이 줄은 무슨 뜻?", "표현법·개념어":"이 줄에 쓰인 표현법·개념은?", "구조·흐름":"이 부분은 작품에서 어떤 단락·흐름?", "함정·핵심":"이 줄의 시험 포인트는?", "빈칸 답":"빈칸에 들어갈 말은?" };
-    const ask = it.kind === "fill" ? "빈칸에 들어갈 말은?" : it.ov ? `'${word}'의 뜻·의미는?` : Q[it.cat] + (it.of ? ` (이 줄 필기 ${it.of}개 중 ${it.nth}번째)` : "");
+    const Q = { "뜻 풀이":"아래 문장은 무슨 뜻?", "표현법·개념어":"아래 문장에 쓰인 표현법·개념은?", "구조·흐름":"아래 문장은 작품에서 어떤 단락·흐름?", "함정·핵심":"아래 문장의 시험 포인트는?", "빈칸 답":"빈칸에 들어갈 말은?" };
+    const ask = it.kind === "fill" ? "빈칸에 들어갈 말은?" : it.ov ? `'${word}'의 뜻·의미는?` : Q[it.cat] + (it.of ? ` (${it.of}개 중 ${it.nth}번째)` : "");
     return `<div class="brow ${done===true?'ok':done===false?'no':''}" data-key="${it.key}">
       <div class="bask">${ask}</div><div class="bctx">${ctx}</div>
       ${long ? `<div class="bans big" hidden>${esc(it.ans)}</div>
