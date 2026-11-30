@@ -319,7 +319,7 @@ function drawBlanks() {
   const list = blankData.filter(it => !onlyWrong || st[it.key] !== true);
   box.innerHTML = list.length ? list.map(it => {
     /* 타이핑은 정답이 정해진 짧은 말만(원래 빈칸, 노란 말 뜻 8자 이하). 필기 문장은 말로 떠올리고 넘겨 보기 */
-    const typeable = (it.kind === "fill" || it.ov) && it.ans.replace(/\s/g, "").length <= 8 && !/[→=+X]/.test(it.ans);
+    const typeable = it.ans.replace(/\s/g, "").length <= 30;
     const long = !typeable, done = st[it.key];
     const ctx = esc(it.ctx).replace("＿＿", '<mark class="gap">＿＿</mark>').replace(/\[(.+?)\]/, '<mark class="gap">$1</mark>');
     const ask = it.kind === "fill" ? "빈칸에 들어갈 말" : it.ov ? `노란 말의 ${it.cat}` : `이 줄 옆 필기 (${it.cat})`;
@@ -334,11 +334,22 @@ function drawBlanks() {
   }).join("") : `<p class="muted" style="padding:20px">${onlyWrong ? "틀린 빈칸이 없어요." : "이 학습지에는 빈칸이 없어요."}</p>`;
   blankScore(wid, (WORKS[wid].sheets[route.sheet || 0]).id);
 }
+/* 채점: 오타 허용(자모 단위 편집 거리) + 긴 필기는 핵심 낱말 절반 이상이면 정답 */
+const JA = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ", JU = "ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ", JO = " ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ";
+const jamo = s => [...s].map(c => { const k = c.charCodeAt(0) - 0xAC00; if (k < 0 || k >= 11172) return c;
+  return JA[Math.floor(k / 588)] + JU[Math.floor(k % 588 / 28)] + (k % 28 ? JO[k % 28] : ""); }).join("");
+function edit(a, b) { const m = a.length, n = b.length; if (!m || !n) return m || n; let p = Array.from({ length:n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++) { const c = [i]; for (let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j-1] + 1, p[j-1] + (a[i-1] === b[j-1] ? 0 : 1)); p = c; } return p[n]; }
+const normG = x => x.replace(/[\s#()\[\]{}·,.\/→←↔=!?'"‘’“”~\-:;…<>*★✔＿+]/g, "").toLowerCase();
+function fuzzy(A, V) { const a = jamo(A), v = jamo(V); return edit(a, v) <= Math.max(1, Math.floor(a.length * 0.2)); }
+function fuzzyIn(T, V) { if (V.includes(T)) return true; const L = T.length; for (let k = Math.max(1, L - 1); k <= L + 1; k++) for (let i = 0; i + k <= V.length; i++) if (fuzzy(T, V.slice(i, i + k))) return true; return false; }
 function gradeBlank(a, v) {
-  const n = x => x.replace(/[\s#()\[\]{}·,.\/→←↔=!?'"‘’“”~\-:;…<>*★✔＿]/g, "").toLowerCase();
-  const A = n(a), V = n(v); if (!V) return false;
-  if (A === V) return true;
-  return V.length >= 2 && (A.includes(V) && V.length >= A.length * 0.6 || V.includes(A));
+  const A = normG(a), V = normG(v); if (!V) return false;
+  if (A === V || fuzzy(A, V)) return true;
+  if (V.length >= 2 && (A.includes(V) && V.length >= A.length * 0.6 || V.includes(A))) return true;
+  const toks = a.split(/[\s,·→←↔=()\[\]\/+:;~]+/).map(normG).filter(t => /[가-힣]/.test(t) && t.length >= 2 && !/^(그리고|때문|것|함)$/.test(t));
+  if (toks.length >= 2) { const hit = toks.filter(t => fuzzyIn(t, V)).length; return hit >= Math.max(1, Math.round(toks.length * 0.34)); }
+  return false;
 }
 const curPage = () => narrow() ? page : "both";
 function post(m) { const f = $("#sheet"); if (f && f.contentWindow) f.contentWindow.postMessage(m, "*"); }
@@ -467,7 +478,7 @@ document.addEventListener("submit", e => {
   const art = e.target.closest(".q"), [wid, kind, i] = art.dataset.id.split("|"), q = WORKS[wid][kind][+i], inp = e.target.querySelector("input");
   if (review && review.answered) return;
   const v = q.strict ? inp.value.trim().replace(/\s+/g, " ") : norm(inp.value);
-  const ok = q.a.some(a => (q.strict ? a : norm(a)) === v);
+  const ok = q.a.some(a => q.strict ? a === v : (norm(a) === v || gradeBlank(a, inp.value)));
   inp.classList.toggle("right", ok); inp.classList.toggle("wrong", !ok);
   answer(art, ok, q);
 });
