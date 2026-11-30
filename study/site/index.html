@@ -144,6 +144,7 @@ mark.gap { background:#fff3b0; color:var(--ink); font-weight:700; padding:0 3px;
 .bform input:focus { outline:none; border-color:var(--action); box-shadow:0 0 0 3px color-mix(in srgb, var(--action) 20%, transparent); }
 .bans { font-size:15px; color:var(--muted); }
 .bans b { color:var(--ink); }
+.bans.big { font-size:17px; color:var(--ink); font-weight:700; background:var(--soft); border-radius:6px; padding:8px 10px; }
 .bact { display:flex; gap:8px; align-items:center; flex-wrap:wrap; font-size:14px; }
 .btn.sm { height:36px; padding:0 12px; font-size:14px; }
 .btn[aria-pressed="true"] { border-color:var(--ink); background:var(--soft); font-weight:700; }
@@ -700,14 +701,16 @@ function drawBlanks() {
   const wid = route.id, st = bState(wid), box = $("#blist"); if (!box || !blankData) return;
   const list = blankData.filter(it => !onlyWrong || st[it.key] !== true);
   box.innerHTML = list.length ? list.map(it => {
-    const long = it.ans.replace(/\s/g, "").length > 14, done = st[it.key];
+    /* 타이핑은 정답이 정해진 짧은 말만(원래 빈칸, 노란 말 뜻 8자 이하). 필기 문장은 말로 떠올리고 넘겨 보기 */
+    const typeable = (it.kind === "fill" || it.ov) && it.ans.replace(/\s/g, "").length <= 8 && !/[→=+X]/.test(it.ans);
+    const long = !typeable, done = st[it.key];
     const ctx = esc(it.ctx).replace("＿＿", '<mark class="gap">＿＿</mark>').replace(/\[(.+?)\]/, '<mark class="gap">$1</mark>');
     const ask = it.kind === "fill" ? "빈칸에 들어갈 말" : it.ov ? `노란 말의 ${it.cat}` : `이 줄 옆 필기 (${it.cat})`;
     return `<div class="brow ${done===true?'ok':done===false?'no':''}" data-key="${it.key}">
       <div class="bask">${ask}</div><div class="bctx">${ctx}</div>
-      ${long ? `<div class="bans" hidden>${esc(it.ans)}</div>
-        <div class="bact"><span class="muted">긴 필기: 소리 내 말해 본 뒤</span><button class="btn sm" data-reveal>정답 보기</button>
-        <button class="btn sm" data-self="1" hidden>맞게 말했음</button><button class="btn sm" data-self="0" hidden>틀렸음</button></div>`
+      ${long ? `<div class="bans big" hidden>${esc(it.ans)}</div>
+        <div class="bact"><span class="muted">떠올려 보고 →</span><button class="btn sm primary" data-reveal>필기 보기</button>
+        <button class="btn sm" data-self="1" hidden>알았음 ○</button><button class="btn sm" data-self="0" hidden>몰랐음 ×</button></div>`
       : `<form class="bform"><input autocomplete="off" aria-label="빈칸 답" placeholder="${esc(hintOf(it.ans, hintLv, 0)) || '답 쓰기'}"><button class="btn sm primary">확인</button><button type="button" class="btn sm" data-more>힌트 +1</button></form>
         <div class="bans" hidden></div>`}
     </div>`;
@@ -801,7 +804,7 @@ document.addEventListener("click", e => {
     const n = (+row.dataset.more || 0) + 1; row.dataset.more = n; inp.placeholder = hintOf(it.ans, hintLv, n); inp.focus(); return; }
   if (t.hasAttribute("data-reveal")) { const row = t.closest(".brow"); row.querySelector(".bans").hidden = false; t.hidden = true; row.querySelectorAll("[data-self]").forEach(b => b.hidden = false); return; }
   if (t.dataset.self !== undefined) { const row = t.closest(".brow"), ok = t.dataset.self === "1"; bState(route.id)[row.dataset.key] = ok;
-    row.className = "brow " + (ok ? "ok" : "no"); row.querySelectorAll("[data-self]").forEach(b => b.hidden = true); blankScore(route.id, WORKS[route.id].sheets[route.sheet||0].id); return; }
+    row.className = "brow " + (ok ? "ok" : "no"); row.querySelectorAll("[data-self]").forEach(b => b.hidden = true); const nx = row.nextElementSibling && row.nextElementSibling.querySelector("[data-reveal], input"); if (nx) nx.focus({ preventScroll:false }); blankScore(route.id, WORKS[route.id].sheets[route.sheet||0].id); return; }
   if (t.id === "nextq") { review.i++; review.answered = false; renderReview(); return; }
   if (t.dataset.mi !== undefined) {
     if (review && review.answered) return;
