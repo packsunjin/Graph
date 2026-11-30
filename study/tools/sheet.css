@@ -120,3 +120,4 @@ body.a4 .pg { height:297mm; border-right:0; border-bottom:0.3mm dashed #ccc; pad
 body.a4 .pg:last-child { border-bottom:0; }
 .mark { font-family:var(--note); color:var(--p); border:1.3px solid var(--p); border-radius:50%; width:5.5mm; height:5.5mm; display:inline-grid; place-items:center; font-size:8.5pt; font-weight:700; }
 body.mode-blank .mark { visibility:hidden; }
+.tx .n { white-space:normal; }   /* 긴 필기는 줄바꿈 (오른쪽 잘림 방지) */
