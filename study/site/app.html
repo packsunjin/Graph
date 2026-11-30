@@ -351,9 +351,11 @@ const normG = x => x.replace(/[\s#()\[\]{}·,.\/→←↔=!?'"‘’“”~\-:;�
 function fuzzy(A, V) { const a = jamo(A), v = jamo(V); return edit(a, v) <= Math.max(1, Math.floor(a.length * 0.2)); }
 function fuzzyIn(T, V) { if (V.includes(T)) return true; const L = T.length; for (let k = Math.max(1, L - 1); k <= L + 1; k++) for (let i = 0; i + k <= V.length; i++) if (fuzzy(T, V.slice(i, i + k))) return true; return false; }
 /* 외울 핵심만: '#설의 → 너무 괴롭다! (설의법 = …)' → '설의법' 계열 핵심어 '설의', 괄호 설명·'/ 뒤 덧붙임' 제거 */
+function tagsOf(a) { return [...a.matchAll(/#\s*([^#→=(/!,]+)/g)].map(m => m[1].replace(/\([^)]*\)/g, "").trim()).filter(t => t.length >= 2); }
 function coreOf(a) {
-  const tag = a.match(/#\s*([^#→=(/!,]+)/);
-  let c = tag ? tag[1] : a;
+  const tags = tagsOf(a);
+  if (tags.length > 1) return tags.join(" · ");   // '#영탄법 #유교적 충의 사상' → 둘 다
+  let c = tags.length ? tags[0] : a;
   c = c.replace(/\([^)]*\)/g, " ").split(/\s\/\s/)[0].replace(/[!★]+/g, "").replace(/\s+/g, " ").trim();
   return c.length >= 2 ? c : a;
 }
@@ -361,7 +363,7 @@ function gradeBlank(a, v) {
   const A = normG(a), V = normG(v); if (!V) return false;
   if (A === V || fuzzy(A, V)) return true;
   if (V.length >= 2 && (A.includes(V) && V.length >= A.length * 0.6 || V.includes(A))) return true;
-  const toks = a.split(/[\s,·→←↔=()\[\]\/+:;~]+/).map(normG).filter(t => /[가-힣]/.test(t) && t.length >= 2 && !/^(그리고|때문|것|함|처음엔|처음|끝엔|끝|매우|너무|겨우|모두|정말|이것|저것)$/.test(t));
+  const toks = a.split(/[\s,·→←↔=()\[\]\/+:;~]+/).map(normG).map(t => t.length >= 3 ? t.replace(/(으로|에서|과|와|을|를|은|는|의|에|로|이|가)$/, "") : t).filter(t => /[가-힣]/.test(t) && t.length >= 2 && !/^(그리고|때문|것|함|처음엔|처음|끝엔|끝|매우|너무|겨우|모두|정말|이것|저것)$/.test(t));
   if (toks.length >= 2) { const hit = toks.filter(t => fuzzyIn(t, V)).length; return toks.length <= 3 ? hit === toks.length : hit >= Math.ceil(toks.length * 0.6); }   // 짧은 답은 낱말 전부, 긴 답은 60% 이상
   return false;
 }
@@ -482,7 +484,9 @@ document.addEventListener("submit", e => {
   e.preventDefault();
   if (e.target.classList.contains("bform")) {
     const row = e.target.closest(".brow"), it = blankData.find(x => x.key === row.dataset.key), inp = e.target.querySelector("input");
-    const ok = gradeBlank(coreOf(it.ans), inp.value) || gradeBlank(it.ans, inp.value); const st = bState(route.id);
+    const tg = tagsOf(it.ans);
+    const ok = tg.length > 1 ? tg.every(t => fuzzyIn(normG(t), normG(inp.value)) || gradeBlank(t, inp.value))   // 개념이 여러 개면 전부 써야 정답
+      : (gradeBlank(coreOf(it.ans), inp.value) || gradeBlank(it.ans, inp.value)); const st = bState(route.id);
     if (st[it.key] !== true) st[it.key] = ok;
     row.className = "brow " + (ok ? "ok" : "no");
     const an = row.querySelector(".bans"); an.hidden = false; an.innerHTML = ok ? `정답 <b>${esc(it.ans)}</b>` : `정답 <b>${esc(it.ans)}</b> — 한 번 따라 써 보고 넘어가요`;

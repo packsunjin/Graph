@@ -325,7 +325,7 @@ body.mode-quiz .qcover { color:#5d6472 !important; }
       out.push({ key: SHEET + ':' + (idx++), ans: ans, ctx: ctx, ov: isOv, cat: cat, kind: el.classList.contains('fill') ? 'fill' : 'note' });
     });
     // 답 앞뒤 기호 정리 (← ▼ ★ !!! #)
-    out.forEach(function (it) { it.ans = it.ans.replace(/^[←→▼★!#\s]+/, '').replace(/[!\s]+$/, '').trim(); });
+    out.forEach(function (it) { it.ans = it.ans.replace(/^[←→▼★!\s]+/, '').replace(/[!\s]+$/, '').trim(); });
     // 같은 줄·같은 종류 필기는 한 카드로 합치기
     var merged = [];
     out.forEach(function (it) {
