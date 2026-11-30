@@ -135,7 +135,7 @@ h1, h2 { text-wrap:balance; letter-spacing:-0.3px; margin:0; }
 .blist { display:flex; flex-direction:column; }
 .brow { padding:14px 16px; border-bottom:1px solid var(--line); display:flex; flex-direction:column; gap:8px; }
 .brow.ok { background:var(--ok-soft); } .brow.no { background:var(--no-soft); }
-.bask { font-size:13px; font-weight:700; color:var(--action); }
+.bask { font-size:17px; font-weight:700; color:var(--ink); }
 .bctx { font-size:16px; line-height:1.6; max-width:70ch; }
 mark.gap { background:#fff3b0; color:var(--ink); font-weight:700; padding:0 3px; border-radius:3px; }
 .bform { display:flex; gap:6px; flex-wrap:wrap; max-width:70ch; }
@@ -325,7 +325,9 @@ function drawBlanks() {
     const typeable = it.ans.replace(/\s/g, "").length <= 30;
     const long = !typeable, done = st[it.key];
     const ctx = esc(it.ctx).replace("＿＿", '<mark class="gap">＿＿</mark>').replace(/\[(.+?)\]/, '<mark class="gap">$1</mark>');
-    const ask = it.kind === "fill" ? "빈칸에 들어갈 말" : it.ov ? `노란 말의 ${it.cat}` : `이 줄 옆 필기${it.of ? ` ${it.of}개 중 ${it.nth}번째` : ""} (${it.cat})`;
+    const word = it.ov ? ((it.ctx.match(/\[(.+?)\]/) || [,""])[1]).replace(/\([^)]*\)/g, "").trim() : "";
+    const Q = { "뜻 풀이":"이 줄은 무슨 뜻?", "표현법·개념어":"이 줄에 쓰인 표현법·개념은?", "구조·흐름":"이 부분은 작품에서 어떤 단락·흐름?", "함정·핵심":"이 줄의 시험 포인트는?", "빈칸 답":"빈칸에 들어갈 말은?" };
+    const ask = it.kind === "fill" ? "빈칸에 들어갈 말은?" : it.ov ? `'${word}'의 뜻·의미는?` : Q[it.cat] + (it.of ? ` (이 줄 필기 ${it.of}개 중 ${it.nth}번째)` : "");
     return `<div class="brow ${done===true?'ok':done===false?'no':''}" data-key="${it.key}">
       <div class="bask">${ask}</div><div class="bctx">${ctx}</div>
       ${long ? `<div class="bans big" hidden>${esc(it.ans)}</div>
