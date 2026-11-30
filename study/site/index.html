@@ -826,21 +826,25 @@ addEventListener("message", e => {
 
 function qHTML(wid, kind, i, q, numLabel, from) {
   const id = `${wid}|${kind}|${i}`, r = W(wid).q[kind+"-"+i];
-  let h = `<article class="q" data-id="${id}">${from ? `<div class="from">${esc(from)}</div>` : ""}<p class="stem"><span class="n">${numLabel}</span>${esc(q.q)}</p>`;
+  const title = WORKS[wid].title.split(" (")[0];
+  const stemTxt = q.q.replace(/윗글/g, `「${title}」`);   // '윗글' 대신 작품 이름
+  let h = `<article class="q" data-id="${id}">${from ? `<div class="from">${esc(from)}</div>` : ""}<p class="stem"><span class="n">${numLabel}</span>${esc(stemTxt)}</p>`;
   if (q.bogi) h += `<div class="bogi"><b>&lt;보기&gt;</b><br>${esc(q.bogi)}</div>`;
-  if (q.t === "mc") h += `<div class="opts">${q.o.map((o,k)=>`<button class="opt" data-pick="${k+1}"><span class="m">${CIRC[k]}</span><span>${esc(o)}</span></button>`).join("")}</div>`;
-  if (q.t === "ox") h += `<div class="ox">${["○","×"].map((m,k)=>`<button class="opt" data-pick="${k===0}" aria-label="${k===0?'맞다':'틀리다'}">${m}</button>`).join("")}</div>`;
+  const done = r && !review;
+  if (q.t === "mc") h += `<div class="opts">${q.o.map((o,k)=>`<button class="opt${done && k+1===q.a ? " right" : ""}" data-pick="${k+1}"><span class="m">${CIRC[k]}</span><span>${esc(o)}</span></button>`).join("")}</div>`;
+  if (q.t === "ox") h += `<div class="ox">${["○","×"].map((m,k)=>`<button class="opt${done && (k===0)===q.a ? " right" : ""}" data-pick="${k===0}" aria-label="${k===0?'맞다':'틀리다'}">${m}</button>`).join("")}</div>`;
   if (q.t === "multi") h += `<div class="multi">${q.items.map((it,k)=>`<div class="mrow" data-k="${k}"><span class="m">${"ㄱㄴㄷㄹㅁㅂㅅ"[k]}.</span><span class="ms">${esc(it.s)}</span><span class="mb"><button class="opt mo" data-mi="${k}" data-v="true" aria-label="맞다">○</button><button class="opt mo" data-mi="${k}" data-v="false" aria-label="틀리다">×</button></span><div class="mex"></div></div>`).join("")}<button class="btn primary" data-grade>${q.items.length}개 모두 채점</button></div>`;
   if (q.t === "short") h += `<div class="bhint">초성 힌트 <b>${esc(hintOf(q.a[0], 1, 0))}</b></div><form class="short"><input id="in-${kind}-${i}-${wid}" autocomplete="off" placeholder="답 쓰기" aria-label="답"><button class="btn primary">확인</button></form>`;
   h += `<div class="fbw">${r && !review ? fb(q, r.ok) : ""}</div>${q.src ? `<div class="src">참고 유형: ${esc(q.src)}</div>` : ""}</article>`;
   return h;
 }
 function ans(q) { if (q.t === "multi") return q.items.map((it,k)=>"ㄱㄴㄷㄹㅁㅂㅅ"[k]+(it.a?"○":"×")).join(" "); return q.t === "mc" ? CIRC[q.a-1] + " " + q.o[q.a-1] : q.t === "ox" ? (q.a ? "○" : "×") : q.a[0]; }
-function fb(q, ok) { return `<div class="fb ${ok?'right':'wrong'}"><b>${ok ? "정답" : "정답: " + esc(ans(q))}</b><span class="ex">${esc(q.ex)}</span></div>`; }
+function fb(q, ok) { return `<div class="fb ${ok?'right':'wrong'}"><b>${ok ? "맞혔어요 · 정답 " + esc(ans(q)) : "틀렸어요 · 정답 " + esc(ans(q))}</b><span class="ex">${esc(q.ex)}</span></div>`; }
 
 function renderQuiz(wid, kind) {
   const list = WORKS[wid][kind];
-  $("#panel").innerHTML = list.map((q,i)=>qHTML(wid, kind, i, q, (i+1)+".")).join("")
+  $("#panel").innerHTML = `<div class="bar"><span>문제에 나오는 ㉠~㉤·(가)~(다)·밑줄은 학습지에 있어요.</span><span class="spacer"></span><button class="btn sm" data-step="0">학습지 보기</button></div>`
+    + list.map((q,i)=>qHTML(wid, kind, i, q, (i+1)+".")).join("")
     + (kind==="practice" ? `<div class="notes">참고 유형: 2015학년도 9월 고3 모의고사 「탄궁가」, 수능 「만흥」 &lt;보기&gt; 유형, 국립국어원 띄어쓰기 판별 원리(<a href="https://www.korean.go.kr/nkview/nknews/200210/51_5.html" target="_blank" rel="noopener">새국어생활</a>). 기출 원문은 싣지 않고 같은 형식으로 새로 만들었어요.</div>` : "")
     + `<div class="next">${kind==="concept" ? `<button class="btn primary" data-step="3">다음 단계: 4. 실전 →</button>` : `<button class="btn primary" data-subj="${subjectOf(wid).id}">${esc(subjectOf(wid).name)} 학습지 목록으로</button>`}</div>`;
 }
