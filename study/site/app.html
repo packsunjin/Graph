@@ -322,7 +322,7 @@ function drawBlanks() {
     const typeable = it.ans.replace(/\s/g, "").length <= 30;
     const long = !typeable, done = st[it.key];
     const ctx = esc(it.ctx).replace("＿＿", '<mark class="gap">＿＿</mark>').replace(/\[(.+?)\]/, '<mark class="gap">$1</mark>');
-    const ask = it.kind === "fill" ? "빈칸에 들어갈 말" : it.ov ? `노란 말의 ${it.cat}` : `이 줄 옆 필기 (${it.cat})`;
+    const ask = it.kind === "fill" ? "빈칸에 들어갈 말" : it.ov ? `노란 말의 ${it.cat}` : `이 줄 옆 필기${it.of ? ` ${it.of}개 중 ${it.nth}번째` : ""} (${it.cat})`;
     return `<div class="brow ${done===true?'ok':done===false?'no':''}" data-key="${it.key}">
       <div class="bask">${ask}</div><div class="bctx">${ctx}</div>
       ${long ? `<div class="bans big" hidden>${esc(it.ans)}</div>
