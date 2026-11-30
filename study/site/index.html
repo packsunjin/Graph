@@ -565,7 +565,7 @@ const SUBJECTS = [
   { id:"korean",  name:"국어",     course:"공통국어2", units:UNITS, cram:true },  /* 시험 하루 전: 하루 안 복습 */
   { id:"math",    name:"수학",     course:"공통수학2", units:[] },
   { id:"english", name:"영어",     course:"공통영어2", units:[] },
-  { id:"history", name:"한국사",   course:"한국사2",   units:HIST_UNITS, cram:true },  /* cram = 하루 안 복습(틀리면 1시간 뒤) */
+  { id:"history", name:"한국사",   course:"한국사2",   units:HIST_UNITS, cram:true, done:true },  /* cram = 하루 안 복습(틀리면 1시간 뒤) */
   { id:"social",  name:"사회",     course:"통합사회2", units:[] },
   { id:"science", name:"과학",     course:"통합과학2", units:[] },
 ];
@@ -579,7 +579,7 @@ function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e
 function W(id) { return (S.w[id] = S.w[id] || { step:0, read:false, blanks:{}, q:{} }); }
 const today = () => new Date().toISOString().slice(0, 10);
 const addDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
-const ALLWORKS = SUBJECTS.flatMap(s => s.units.flatMap(u => u.items));
+const ALLWORKS = SUBJECTS.filter(s => !s.done).flatMap(s => s.units.flatMap(u => u.items));   /* done = 시험 끝난 과목: 복습에서 뺌 */
 const subjectOf = wid => SUBJECTS.find(s => s.units.some(u => u.items.includes(wid)));
 
 function allQ(wid) { const w = WORKS[wid]; return [...w.concept.map((q,i)=>["concept",i,q]), ...w.practice.map((q,i)=>["practice",i,q])]; }
