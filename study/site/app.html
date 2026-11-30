@@ -135,6 +135,7 @@ h1, h2 { text-wrap:balance; letter-spacing:-0.3px; margin:0; }
 .blist { display:flex; flex-direction:column; }
 .brow { padding:14px 16px; border-bottom:1px solid var(--line); display:flex; flex-direction:column; gap:8px; }
 .brow.ok { background:var(--ok-soft); } .brow.no { background:var(--no-soft); }
+.bask { font-size:13px; font-weight:700; color:var(--action); }
 .bctx { font-size:16px; line-height:1.6; max-width:70ch; }
 mark.gap { background:#fff3b0; color:var(--ink); font-weight:700; padding:0 3px; border-radius:3px; }
 .bform { display:flex; gap:6px; flex-wrap:wrap; max-width:70ch; }
@@ -317,9 +318,10 @@ function drawBlanks() {
   const list = blankData.filter(it => !onlyWrong || st[it.key] !== true);
   box.innerHTML = list.length ? list.map(it => {
     const long = it.ans.replace(/\s/g, "").length > 14, done = st[it.key];
-    const ctx = esc(it.ctx).replace("＿＿", '<mark class="gap">＿＿</mark>').replace(/\[(.+?)\]/, '<mark class="gap">$1</mark> <small class="muted">위 필기</small>');
+    const ctx = esc(it.ctx).replace("＿＿", '<mark class="gap">＿＿</mark>').replace(/\[(.+?)\]/, '<mark class="gap">$1</mark>');
+    const ask = it.kind === "fill" ? "빈칸에 들어갈 말" : it.ov ? `노란 말의 ${it.cat}` : `이 줄 옆 필기 (${it.cat})`;
     return `<div class="brow ${done===true?'ok':done===false?'no':''}" data-key="${it.key}">
-      <div class="bctx">${ctx}</div>
+      <div class="bask">${ask}</div><div class="bctx">${ctx}</div>
       ${long ? `<div class="bans" hidden>${esc(it.ans)}</div>
         <div class="bact"><span class="muted">긴 필기: 소리 내 말해 본 뒤</span><button class="btn sm" data-reveal>정답 보기</button>
         <button class="btn sm" data-self="1" hidden>맞게 말했음</button><button class="btn sm" data-self="0" hidden>틀렸음</button></div>`

@@ -354,7 +354,12 @@ body.a4 .pg { padding:8mm 11mm 6mm; }
       if (el.closest('.legend')) return;
       if (el.parentElement && el.parentElement.closest('.n, .fill')) return;
       var ans = textOf(el).replace(/\s+/g, ' ').trim();
-      if (!/[가-힣A-Za-z0-9ㄱ-ㅎ○×]/.test(ans)) return;
+      // 문제 번호 연결 메모(예: '3번④', '(1번① 적절)', '정답')는 외울 내용이 아니라서 지운다
+      ans = ans.replace(/[(\[]?\s*(→\s*)?\d+\s*번\s*(정답)?\s*[①-⑤]?\s*(적절|O|X|✔)?\s*[)\]]?/g, '')
+               .replace(/정답|✔|수업 필기 확인|\(추가\)|\(확인 필요\)/g, '').replace(/[→\-·,\s]+$/,'').replace(/^[→\-·,\s]+/,'').trim();
+      if (!/[가-힣A-Za-z○×]/.test(ans) || ans.replace(/\s/g,'').length < 2) return;
+      var cls = el.className + ' ' + (el.closest('[class*="c-"]') || el).className;
+      var cat = /c-g|ov-g/.test(cls) ? '표현법·개념어' : /c-p|ov-p/.test(cls) ? '구조·흐름' : /c-r|ov-r/.test(cls) ? '함정·핵심' : el.classList.contains('fill') ? '빈칸 답' : '뜻 풀이';
       var box = el.closest('.r, tr, .ln, .p, .opt, .sub, .hang, .row, li, td, .tx, div') || el.parentElement;
       var c = box.cloneNode(true), me = null;
       var all = box.querySelectorAll('.n, .lm, .fill, .ov'), cl = c.querySelectorAll('.n, .lm, .fill, .ov');
@@ -367,7 +372,7 @@ body.a4 .pg { padding:8mm 11mm 6mm; }
       c.querySelectorAll('.n, .lm, .fill').forEach(function (x) { if (x !== me) x.remove(); });
       var ctx = c.textContent.replace(/\s+/g, ' ').trim();
       if (ctx.length > 90) { var k = ctx.indexOf(isOv ? '[' : '＿＿'); ctx = (k > 40 ? '…' + ctx.slice(k - 40) : ctx).slice(0, 90) + '…'; }
-      out.push({ key: SHEET + ':' + (idx++), ans: ans, ctx: ctx, ov: isOv, kind: el.classList.contains('fill') ? 'fill' : 'note' });
+      out.push({ key: SHEET + ':' + (idx++), ans: ans, ctx: ctx, ov: isOv, cat: cat, kind: el.classList.contains('fill') ? 'fill' : 'note' });
     });
     parent.postMessage({ type: 'sheet-blanks', sheet: SHEET, items: out }, '*');
   }
