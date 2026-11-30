@@ -37,7 +37,7 @@ for path in sys.argv[1:]:
         found = [t for t in terms if ('#' + t) in m.group(2)]
         found = [t for t in found if not any(t != u and t in u for u in found)]
         if not found: return m.group(0)
-        return m.group(0) + ''.join(f'<span class="n c-g">{t} = {G[t]}</span>' for t in found)
+        return m.group(0) + ''.join(f'<span class="n c-g def">{t} = {G[t]}</span>' for t in found)
     s2 = re.sub(r'(<span class="[^"]*\bov\b[^"]*" data-o=")([^"]*)(">[^<]*</span>)', ov, s2)
     if s2 != s:
         open(path, 'w').write(s2); print('updated', path, s2.count('(') - s.count('('))

@@ -571,7 +571,7 @@ function drawBlanks() {
   const list = blankData.filter(it => !onlyWrong || st[it.key] !== true);
   box.innerHTML = list.length ? list.map(it => {
     /* 타이핑은 정답이 정해진 짧은 말만(원래 빈칸, 노란 말 뜻 8자 이하). 필기 문장은 말로 떠올리고 넘겨 보기 */
-    const typeable = it.ans.replace(/\s/g, "").length <= 30;
+    const typeable = true;   // 모든 카드는 입력해서 채점 (핵심어 기준)
     const long = !typeable, done = st[it.key];
     const isNote = it.kind !== "fill" && !it.ov;
     const ctx = isNote ? `「${esc(it.ctx.replace(/＿＿/g, "").replace(/\s+/g, " ").trim())}」`

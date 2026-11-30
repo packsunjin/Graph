@@ -40,6 +40,7 @@
     var idx = 0;
     els.forEach(function (el) {
       if (el.closest('.legend')) return;
+      if (el.classList.contains('def')) return;   // 개념어 뜻 풀이는 카드로 만들지 않음
       if (el.parentElement && el.parentElement.closest('.n, .fill')) return;   // 바깥 필기 하나로 처리
       var ans = textOf(el).trim();
       if (!/[가-힣A-Za-z0-9ㄱ-ㅎ○×]/.test(ans)) return;
@@ -116,6 +117,9 @@
       out.push({ key: SHEET + ':' + (idx++), ans: ans, ctx: ctx, ov: isOv, cat: cat, kind: el.classList.contains('fill') ? 'fill' : 'note' });
     });
     // 답 앞뒤 기호 정리 (← ▼ ★ !!! #)
+    // '#영탄법(감탄하는 말투…)'처럼 개념어 뒤에 붙인 뜻 풀이 괄호는 정답에서 뺀다
+    function stripDefs(t) { var o = '', i = 0; while (i < t.length) { var m = /#[가-힣 ]+$/.exec(o); if (t[i] === '(' && m) { var d = 0; do { if (t[i] === '(') d++; else if (t[i] === ')') d--; i++; } while (i < t.length && d > 0); continue; } o += t[i++]; } return o; }
+    out.forEach(function (it) { it.ans = stripDefs(it.ans); });
     out.forEach(function (it) { it.ans = it.ans.replace(/^[←→▼★!\s]+/, '').replace(/[!\s]+$/, '').trim(); });
     // 같은 줄·같은 종류 필기는 한 카드로 합치기
     var merged = [];
