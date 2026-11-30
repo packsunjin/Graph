@@ -485,6 +485,8 @@ document.addEventListener("submit", e => {
   e.preventDefault();
   if (e.target.classList.contains("bform")) {
     const row = e.target.closest(".brow"), it = blankData.find(x => x.key === row.dataset.key), inp = e.target.querySelector("input");
+    if (!inp.value.trim()) { inp.focus(); return; }   // 빈 칸으로 확인 누르면 채점 안 함
+    const mine = inp.value.trim();
     const sp = x => x.replace(/\s+/g, " ").replace(/[.]$/, "").trim();
     const tg = it.kind === "card" ? [] : tagsOf(it.ans);
     const ok = tg.length > 1 ? tg.every(t => fuzzyIn(normG(t), normG(inp.value)) || gradeBlank(t, inp.value))   // 개념이 여러 개면 전부 써야 정답
@@ -492,8 +494,8 @@ document.addEventListener("submit", e => {
       : (gradeBlank(coreOf(it.ans), inp.value) || gradeBlank(it.ans, inp.value)); const st = bState(route.id);
     if (st[it.key] !== true) st[it.key] = ok;
     row.className = "brow " + (ok ? "ok" : "no");
-    const an = row.querySelector(".bans"); an.hidden = false; an.innerHTML = (ok ? `정답 <b>${esc(it.ans)}</b>` : `정답 <b>${esc(it.ans)}</b> — 한 번 따라 써 보고 넘어가요`) + (it.ex ? `<br>${esc(it.ex)}` : "");
-    if (!ok) { inp.value = ""; inp.placeholder = it.kind === "card" ? it.ans : coreOf(it.ans); }
+    const an = row.querySelector(".bans"); an.hidden = false; an.innerHTML = (ok ? `정답 <b>${esc(it.ans)}</b>` : `내 답 <s>${esc(mine)}</s> → 정답 <b>${esc(it.ans)}</b>`) + (it.ex ? `<br>${esc(it.ex)}` : "");
+    if (!ok) inp.select();   // 내가 쓴 답은 남겨 두고 바로 고쳐 쓸 수 있게
     blankScore(route.id, WORKS[route.id].sheets[route.sheet||0].id);
     const next = row.nextElementSibling && row.nextElementSibling.querySelector("input"); if (ok && next) next.focus();
     return;
