@@ -285,6 +285,7 @@ body.mode-quiz .qcover { color:#5d6472 !important; }
     var out = [], idx = 0;
     document.querySelectorAll('.n, .lm, .fill, .ov').forEach(function (el) {
       if (el.closest('.legend')) return;
+      if (el.closest('.opt, .q, .bogi, .r2, .note-only, .qs, .tq, .right-top')) return;   // 문제·선지 쪽 필기는 빼기
       if (el.parentElement && el.parentElement.closest('.n, .fill')) return;
       var ans = textOf(el).replace(/\s+/g, ' ').trim();
       // 문제 번호 연결 메모(예: '3번④', '(1번① 적절)', '정답')는 외울 내용이 아니라서 지운다
@@ -304,6 +305,7 @@ body.mode-quiz .qcover { color:#5d6472 !important; }
       }
       c.querySelectorAll('.n, .lm, .fill').forEach(function (x) { if (x !== me) x.remove(); });
       var ctx = c.textContent.replace(/\s+/g, ' ').trim();
+      if (!isOv && ctx.replace(/＿＿/g, '').replace(/[\s\d.①-⑤㉠-㉤()\[\]]/g, '').length < 4) return;   // 문맥 없는 카드 빼기
       if (ctx.length > 90) { var k = ctx.indexOf(isOv ? '[' : '＿＿'); ctx = (k > 40 ? '…' + ctx.slice(k - 40) : ctx).slice(0, 90) + '…'; }
       out.push({ key: SHEET + ':' + (idx++), ans: ans, ctx: ctx, ov: isOv, cat: cat, kind: el.classList.contains('fill') ? 'fill' : 'note' });
     });

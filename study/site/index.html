@@ -731,7 +731,7 @@ function gradeBlank(a, v) {
   if (A === V || fuzzy(A, V)) return true;
   if (V.length >= 2 && (A.includes(V) && V.length >= A.length * 0.6 || V.includes(A))) return true;
   const toks = a.split(/[\s,·→←↔=()\[\]\/+:;~]+/).map(normG).filter(t => /[가-힣]/.test(t) && t.length >= 2 && !/^(그리고|때문|것|함)$/.test(t));
-  if (toks.length >= 2) { const hit = toks.filter(t => fuzzyIn(t, V)).length; return hit >= Math.max(1, Math.round(toks.length * 0.34)); }
+  if (toks.length >= 2) { const hit = toks.filter(t => fuzzyIn(t, V)).length; return hit >= Math.max(1, Math.ceil(toks.length * 0.5)); }
   return false;
 }
 const curPage = () => narrow() ? page : "both";
