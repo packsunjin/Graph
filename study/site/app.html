@@ -142,6 +142,8 @@ mark.gap { background:#fff3b0; color:var(--ink); font-weight:700; padding:0 3px;
 .bform input { flex:1 1 180px; min-width:0; height:44px; border:1px solid color-mix(in srgb, var(--ink) 22%, transparent); border-radius:var(--r-sm); padding:0 12px; font:inherit; font-size:17px; letter-spacing:1px; background:var(--surface); }
 .bform input::placeholder { color:#9aa2b1; letter-spacing:3px; }
 .bform input:focus { outline:none; border-color:var(--action); box-shadow:0 0 0 3px color-mix(in srgb, var(--action) 20%, transparent); }
+.bhint { font-size:15px; color:var(--muted); margin-bottom:6px; }
+.bhint b { color:var(--action); font-size:18px; letter-spacing:3px; margin-left:6px; }
 .bans { font-size:15px; color:var(--muted); }
 .bans b { color:var(--ink); }
 .bans.big { font-size:17px; color:var(--ink); font-weight:700; background:var(--soft); border-radius:6px; padding:8px 10px; }
@@ -291,7 +293,8 @@ try { hintLv = +(localStorage.getItem("hintLv") ?? 1); } catch (e) {}
 function hintOf(a, lv, extra) {
   if (lv === 0 && !extra) return "";
   const ch = [...a]; let shown = lv === 2 ? 1 : 0; shown += extra || 0;
-  return ch.map((c, i) => i < shown ? c : (/[가-힣]/.test(c) ? cho(c) : /[A-Za-z0-9]/.test(c) ? "·" : c)).join("");
+  let k = 0;
+  return ch.map(c => { if (!/[가-힣A-Za-z0-9]/.test(c)) return c; return k++ < shown ? c : (/[가-힣]/.test(c) ? cho(c) : "·"); }).join("");
 }
 function renderBlanks(wid) {
   const w = WORKS[wid], sh = w.sheets[route.sheet || 0];
@@ -328,7 +331,7 @@ function drawBlanks() {
       ${long ? `<div class="bans big" hidden>${esc(it.ans)}</div>
         <div class="bact"><span class="muted">떠올려 보고 →</span><button class="btn sm primary" data-reveal>필기 보기</button>
         <button class="btn sm" data-self="1" hidden>알았음 ○</button><button class="btn sm" data-self="0" hidden>몰랐음 ×</button></div>`
-      : `<form class="bform"><input autocomplete="off" aria-label="빈칸 답" placeholder="${esc(hintOf(it.ans, hintLv, 0)) || '답 쓰기'}"><button class="btn sm primary">확인</button><button type="button" class="btn sm" data-more>힌트 +1</button></form>
+      : `${hintLv ? `<div class="bhint">힌트 <b>${esc(hintOf(it.ans, hintLv, 0))}</b></div>` : ""}<form class="bform"><input autocomplete="off" aria-label="빈칸 답" placeholder="답 쓰기"><button class="btn sm primary">확인</button><button type="button" class="btn sm" data-more>힌트 +1</button></form>
         <div class="bans" hidden></div>`}
     </div>`;
   }).join("") : `<p class="muted" style="padding:20px">${onlyWrong ? "틀린 빈칸이 없어요." : "이 학습지에는 빈칸이 없어요."}</p>`;
@@ -377,7 +380,7 @@ function qHTML(wid, kind, i, q, numLabel, from) {
   if (q.t === "mc") h += `<div class="opts">${q.o.map((o,k)=>`<button class="opt" data-pick="${k+1}"><span class="m">${CIRC[k]}</span><span>${esc(o)}</span></button>`).join("")}</div>`;
   if (q.t === "ox") h += `<div class="ox">${["○","×"].map((m,k)=>`<button class="opt" data-pick="${k===0}" aria-label="${k===0?'맞다':'틀리다'}">${m}</button>`).join("")}</div>`;
   if (q.t === "multi") h += `<div class="multi">${q.items.map((it,k)=>`<div class="mrow" data-k="${k}"><span class="m">${"ㄱㄴㄷㄹㅁㅂㅅ"[k]}.</span><span class="ms">${esc(it.s)}</span><span class="mb"><button class="opt mo" data-mi="${k}" data-v="true" aria-label="맞다">○</button><button class="opt mo" data-mi="${k}" data-v="false" aria-label="틀리다">×</button></span><div class="mex"></div></div>`).join("")}<button class="btn primary" data-grade>${q.items.length}개 모두 채점</button></div>`;
-  if (q.t === "short") h += `<form class="short"><input id="in-${kind}-${i}-${wid}" autocomplete="off" placeholder="답 쓰기" aria-label="답"><button class="btn primary">확인</button></form>`;
+  if (q.t === "short") h += `<div class="bhint">초성 힌트 <b>${esc(hintOf(q.a[0], 1, 0))}</b></div><form class="short"><input id="in-${kind}-${i}-${wid}" autocomplete="off" placeholder="답 쓰기" aria-label="답"><button class="btn primary">확인</button></form>`;
   h += `<div class="fbw">${r && !review ? fb(q, r.ok) : ""}</div>${q.src ? `<div class="src">참고 유형: ${esc(q.src)}</div>` : ""}</article>`;
   return h;
 }
@@ -428,8 +431,10 @@ document.addEventListener("click", e => {
   if (t.dataset.cmd) { post({ cmd:t.dataset.cmd }); return; }
   if (t.dataset.hint !== undefined) { hintLv = +t.dataset.hint; try { localStorage.setItem("hintLv", hintLv); } catch (e) {} document.querySelectorAll("[data-hint]").forEach(b=>b.setAttribute("aria-pressed", b.dataset.hint==hintLv)); drawBlanks(); return; }
   if (t.hasAttribute("data-onlywrong")) { onlyWrong = !onlyWrong; t.setAttribute("aria-pressed", onlyWrong); drawBlanks(); return; }
-  if (t.hasAttribute("data-more")) { const row = t.closest(".brow"), it = blankData.find(x => x.key === row.dataset.key), inp = row.querySelector("input");
-    const n = (+row.dataset.more || 0) + 1; row.dataset.more = n; inp.placeholder = hintOf(it.ans, hintLv, n); inp.focus(); return; }
+  if (t.hasAttribute("data-more")) { const row = t.closest(".brow"), it = blankData.find(x => x.key === row.dataset.key);
+    const n = (+row.dataset.more || 0) + 1; row.dataset.more = n; let h = row.querySelector(".bhint");
+    if (!h) { h = document.createElement("div"); h.className = "bhint"; row.querySelector(".bform").before(h); }
+    h.innerHTML = `힌트 <b>${esc(hintOf(it.ans, Math.max(hintLv, 1), n))}</b>`; row.querySelector("input").focus(); return; }
   if (t.hasAttribute("data-reveal")) { const row = t.closest(".brow"); row.querySelector(".bans").hidden = false; t.hidden = true; row.querySelectorAll("[data-self]").forEach(b => b.hidden = false); return; }
   if (t.dataset.self !== undefined) { const row = t.closest(".brow"), ok = t.dataset.self === "1"; bState(route.id)[row.dataset.key] = ok;
     row.className = "brow " + (ok ? "ok" : "no"); row.querySelectorAll("[data-self]").forEach(b => b.hidden = true); const nx = row.nextElementSibling && row.nextElementSibling.querySelector("[data-reveal], input"); if (nx) nx.focus({ preventScroll:false }); blankScore(route.id, WORKS[route.id].sheets[route.sheet||0].id); return; }
