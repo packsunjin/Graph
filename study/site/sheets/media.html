@@ -347,6 +347,31 @@ body.a4 .pg { padding:8mm 11mm 6mm; }
     });
   }
 
+  /* 빈칸 목록: 학습지를 건드리지 않고 (문맥, 정답)만 뽑아 부모 화면에 세로 카드로 보낸다 */
+  function listBlanks() {
+    var out = [], idx = 0;
+    document.querySelectorAll('.n, .lm, .fill, .ov').forEach(function (el) {
+      if (el.closest('.legend')) return;
+      if (el.parentElement && el.parentElement.closest('.n, .fill')) return;
+      var ans = textOf(el).replace(/\s+/g, ' ').trim();
+      if (!/[가-힣A-Za-z0-9ㄱ-ㅎ○×]/.test(ans)) return;
+      var box = el.closest('.r, tr, .ln, .p, .opt, .sub, .hang, .row, li, td, .tx, div') || el.parentElement;
+      var c = box.cloneNode(true), me = null;
+      var all = box.querySelectorAll('.n, .lm, .fill, .ov'), cl = c.querySelectorAll('.n, .lm, .fill, .ov');
+      for (var i = 0; i < all.length; i++) if (all[i] === el) me = cl[i];
+      var isOv = el.classList.contains('ov');
+      if (me) {
+        if (isOv) me.textContent = '[' + me.textContent + ']';
+        else me.textContent = ' ＿＿ ';
+      }
+      c.querySelectorAll('.n, .lm, .fill').forEach(function (x) { if (x !== me) x.remove(); });
+      var ctx = c.textContent.replace(/\s+/g, ' ').trim();
+      if (ctx.length > 90) { var k = ctx.indexOf(isOv ? '[' : '＿＿'); ctx = (k > 40 ? '…' + ctx.slice(k - 40) : ctx).slice(0, 90) + '…'; }
+      out.push({ key: SHEET + ':' + (idx++), ans: ans, ctx: ctx, ov: isOv, kind: el.classList.contains('fill') ? 'fill' : 'note' });
+    });
+    parent.postMessage({ type: 'sheet-blanks', sheet: SHEET, items: out }, '*');
+  }
+
   function check(item, rep) {
     var v = norm(item.input.value), a = norm(item.ans);
     item.ok = v.length > 0 && (v === a || (a.length > 3 && v.length >= a.length * 0.8 && a.indexOf(v) >= 0));
@@ -388,6 +413,7 @@ body.a4 .pg { padding:8mm 11mm 6mm; }
     if (d.cmd === 'page') { state.page = d.page; applyPage(); }
     if (d.cmd === 'reveal') { reveal(); report(); }
     if (d.cmd === 'reset') reset();
+    if (d.cmd === 'blanks') listBlanks();
   });
   window.addEventListener('resize', fit);
   applyPage();

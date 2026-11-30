@@ -130,6 +130,23 @@ h1, h2 { text-wrap:balance; letter-spacing:-0.3px; margin:0; }
 .notes { padding:14px 20px; font-size:14px; color:var(--muted); }
 .notes a { color:var(--action); }
 
+/* 빈칸 카드 */
+[hidden] { display:none !important; }
+.blist { display:flex; flex-direction:column; }
+.brow { padding:14px 16px; border-bottom:1px solid var(--line); display:flex; flex-direction:column; gap:8px; }
+.brow.ok { background:var(--ok-soft); } .brow.no { background:var(--no-soft); }
+.bctx { font-size:16px; line-height:1.6; max-width:70ch; }
+mark.gap { background:#fff3b0; color:var(--ink); font-weight:700; padding:0 3px; border-radius:3px; }
+.bform { display:flex; gap:6px; flex-wrap:wrap; max-width:70ch; }
+.bform input { flex:1 1 180px; min-width:0; height:44px; border:1px solid color-mix(in srgb, var(--ink) 22%, transparent); border-radius:var(--r-sm); padding:0 12px; font:inherit; font-size:17px; letter-spacing:1px; background:var(--surface); }
+.bform input::placeholder { color:#9aa2b1; letter-spacing:3px; }
+.bform input:focus { outline:none; border-color:var(--action); box-shadow:0 0 0 3px color-mix(in srgb, var(--action) 20%, transparent); }
+.bans { font-size:15px; color:var(--muted); }
+.bans b { color:var(--ink); }
+.bact { display:flex; gap:8px; align-items:center; flex-wrap:wrap; font-size:14px; }
+.btn.sm { height:36px; padding:0 12px; font-size:14px; }
+.btn[aria-pressed="true"] { border-color:var(--ink); background:var(--soft); font-weight:700; }
+.seg2 { display:inline-flex; gap:4px; }
 /* 복습 */
 .review { max-width:760px; margin:0 auto; }
 .progress { height:6px; border-radius:3px; background:var(--soft); overflow:hidden; margin:0 0 14px; }
@@ -627,7 +644,7 @@ function renderWork() {
     <div class="whead"><h1>${esc(w.title)}</h1><p>${esc(w.sub)} · ${w.meta.map(([k,v])=>esc(v)).join(" · ")}</p></div>
     <nav class="steps" aria-label="단계">${STEPS.map(([l,s],i)=>`<button data-step="${i}" class="${d[i]?'done':''}" ${i===st?'aria-current="step"':''}><b>${i+1}. ${l}</b><small>${s}</small></button>`).join("")}</nav>
     <section class="panel" id="panel"></section>`;
-  if (st < 2) renderSheet(wid, st === 1); else renderQuiz(wid, st === 2 ? "concept" : "practice");
+  if (st === 0) renderSheet(wid, false); else if (st === 1) renderBlanks(wid); else renderQuiz(wid, st === 2 ? "concept" : "practice");
 }
 
 /* 학습지 보기: 넓은 화면은 펼침 자동, 좁은 화면만 쪽 넘김 */
@@ -646,6 +663,61 @@ function renderSheet(wid, quiz) {
     <div class="next"><button class="btn primary" data-step="${quiz ? 2 : 1}" ${quiz ? "" : `data-read="${wid}"`}>다음 단계: ${quiz ? "3. 개념" : "2. 빈칸"} →</button></div>`;
   size();
 }
+/* ── 2단계 빈칸: 세로 카드 목록 + 힌트 ──
+   근거: 인출 연습은 단서가 있어도 효과(cued recall) · 실패만 반복하면 효과↓ → 초성 힌트로 시작해 점점 줄인다(단서 소거) · 틀리면 즉시 정답 */
+const CHO = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
+const cho = s => [...s].map(c => { const k = c.charCodeAt(0) - 0xAC00; return k >= 0 && k < 11172 ? CHO[Math.floor(k / 588)] : c; }).join("");
+let hintLv = 1, blankData = null, onlyWrong = false;
+try { hintLv = +(localStorage.getItem("hintLv") ?? 1); } catch (e) {}
+function hintOf(a, lv, extra) {
+  if (lv === 0 && !extra) return "";
+  const ch = [...a]; let shown = lv === 2 ? 1 : 0; shown += extra || 0;
+  return ch.map((c, i) => i < shown ? c : (/[가-힣]/.test(c) ? cho(c) : /[A-Za-z0-9]/.test(c) ? "·" : c)).join("");
+}
+function renderBlanks(wid) {
+  const w = WORKS[wid], sh = w.sheets[route.sheet || 0];
+  const tabs = w.sheets.length > 1 ? w.sheets.map((s,i)=>`<button class="btn" data-sheet="${i}" ${i===(route.sheet||0)?'aria-pressed="true" style="border-color:var(--ink)"':''}>${esc(s.label)}</button>`).join("") : "";
+  blankData = null;
+  $("#panel").innerHTML = `<div class="bar">${tabs}
+      <span>힌트</span><span class="seg2">${[["1","초성"],["2","첫 글자"],["0","없음"]].map(([k,l])=>`<button class="btn sm" data-hint="${k}" aria-pressed="${hintLv==k}">${l}</button>`).join("")}</span>
+      <span class="spacer"></span><span id="bscore" class="num">불러오는 중…</span>
+      <button class="btn sm" data-onlywrong aria-pressed="${onlyWrong}">틀린 것만</button>
+    </div>
+    <div class="blist" id="blist"></div>
+    <iframe id="sheet" title="빈칸 불러오기" src="sheets/${sh.id}.html" style="position:absolute;width:800px;height:10px;left:-9999px;top:0;border:0" aria-hidden="true" tabindex="-1"></iframe>
+    <div class="next"><button class="btn primary" data-step="2">다음 단계: 3. 개념 →</button></div>`;
+}
+function bState(wid) { const r = W(wid); return (r.bl = r.bl || {}); }
+function blankScore(wid, sheet) {
+  const st = bState(wid), items = blankData || [];
+  const ok = items.filter(it => st[it.key] === true).length;
+  W(wid).blanks[sheet] = { ok, total: items.length }; save();
+  const el = $("#bscore"); if (el) el.textContent = `맞힘 ${ok} / ${items.length}`;
+  const b = $('.steps [data-step="1"]'); if (b) b.classList.toggle("done", stepsDone(wid)[1]);
+}
+function drawBlanks() {
+  const wid = route.id, st = bState(wid), box = $("#blist"); if (!box || !blankData) return;
+  const list = blankData.filter(it => !onlyWrong || st[it.key] !== true);
+  box.innerHTML = list.length ? list.map(it => {
+    const long = it.ans.replace(/\s/g, "").length > 14, done = st[it.key];
+    const ctx = esc(it.ctx).replace("＿＿", '<mark class="gap">＿＿</mark>').replace(/\[(.+?)\]/, '<mark class="gap">$1</mark> <small class="muted">위 필기</small>');
+    return `<div class="brow ${done===true?'ok':done===false?'no':''}" data-key="${it.key}">
+      <div class="bctx">${ctx}</div>
+      ${long ? `<div class="bans" hidden>${esc(it.ans)}</div>
+        <div class="bact"><span class="muted">긴 필기: 소리 내 말해 본 뒤</span><button class="btn sm" data-reveal>정답 보기</button>
+        <button class="btn sm" data-self="1" hidden>맞게 말했음</button><button class="btn sm" data-self="0" hidden>틀렸음</button></div>`
+      : `<form class="bform"><input autocomplete="off" aria-label="빈칸 답" placeholder="${esc(hintOf(it.ans, hintLv, 0)) || '답 쓰기'}"><button class="btn sm primary">확인</button><button type="button" class="btn sm" data-more>힌트 +1</button></form>
+        <div class="bans" hidden></div>`}
+    </div>`;
+  }).join("") : `<p class="muted" style="padding:20px">${onlyWrong ? "틀린 빈칸이 없어요." : "이 학습지에는 빈칸이 없어요."}</p>`;
+  blankScore(wid, (WORKS[wid].sheets[route.sheet || 0]).id);
+}
+function gradeBlank(a, v) {
+  const n = x => x.replace(/[\s#()\[\]{}·,.\/→←↔=!?'"‘’“”~\-:;…<>*★✔＿]/g, "").toLowerCase();
+  const A = n(a), V = n(v); if (!V) return false;
+  if (A === V) return true;
+  return V.length >= 2 && (A.includes(V) && V.length >= A.length * 0.6 || V.includes(A));
+}
 const curPage = () => narrow() ? page : "both";
 function post(m) { const f = $("#sheet"); if (f && f.contentWindow) f.contentWindow.postMessage(m, "*"); }
 let sheetRatio = null;
@@ -655,6 +727,8 @@ addEventListener("resize", () => { size(); if (narrow() !== lastNarrow) { lastNa
 addEventListener("message", e => {
   const d = e.data || {};
   if (d.type === "sheet-size") { sheetRatio = d.ratio; size(); }
+  if (d.type === "sheet-blanks" && route.view === "work" && route.step === 1) { blankData = d.items; drawBlanks(); return; }
+  if (d.type === "sheet-ready" && route.view === "work" && route.step === 1) { post({ cmd:"blanks" }); return; }
   if (d.type === "sheet-ready") { post({ cmd:"page", page:curPage() }); post({ cmd:"mode", mode: route.step === 1 ? "quiz" : (hideNotes ? "clean" : "notes") }); }
   if (d.type === "sheet-score" && route.view === "work" && route.step === 1) {
     W(route.id).blanks[d.sheet] = { ok:d.ok, total:d.total }; save();
@@ -719,6 +793,13 @@ document.addEventListener("click", e => {
   if (t.hasAttribute("data-flip")) { page = page === "1" ? "2" : "1"; t.textContent = page === "1" ? "오른쪽 쪽 보기" : "왼쪽 쪽 보기"; post({ cmd:"page", page }); return; }
   if (t.hasAttribute("data-hide")) { hideNotes = !hideNotes; t.textContent = hideNotes ? "필기 보이기" : "필기 가리기"; post({ cmd:"mode", mode: hideNotes ? "clean" : "notes" }); return; }
   if (t.dataset.cmd) { post({ cmd:t.dataset.cmd }); return; }
+  if (t.dataset.hint !== undefined) { hintLv = +t.dataset.hint; try { localStorage.setItem("hintLv", hintLv); } catch (e) {} document.querySelectorAll("[data-hint]").forEach(b=>b.setAttribute("aria-pressed", b.dataset.hint==hintLv)); drawBlanks(); return; }
+  if (t.hasAttribute("data-onlywrong")) { onlyWrong = !onlyWrong; t.setAttribute("aria-pressed", onlyWrong); drawBlanks(); return; }
+  if (t.hasAttribute("data-more")) { const row = t.closest(".brow"), it = blankData.find(x => x.key === row.dataset.key), inp = row.querySelector("input");
+    const n = (+row.dataset.more || 0) + 1; row.dataset.more = n; inp.placeholder = hintOf(it.ans, hintLv, n); inp.focus(); return; }
+  if (t.hasAttribute("data-reveal")) { const row = t.closest(".brow"); row.querySelector(".bans").hidden = false; t.hidden = true; row.querySelectorAll("[data-self]").forEach(b => b.hidden = false); return; }
+  if (t.dataset.self !== undefined) { const row = t.closest(".brow"), ok = t.dataset.self === "1"; bState(route.id)[row.dataset.key] = ok;
+    row.className = "brow " + (ok ? "ok" : "no"); row.querySelectorAll("[data-self]").forEach(b => b.hidden = true); blankScore(route.id, WORKS[route.id].sheets[route.sheet||0].id); return; }
   if (t.id === "nextq") { review.i++; review.answered = false; renderReview(); return; }
   if (t.dataset.mi !== undefined) {
     if (review && review.answered) return;
@@ -750,6 +831,17 @@ document.addEventListener("click", e => {
 });
 document.addEventListener("submit", e => {
   e.preventDefault();
+  if (e.target.classList.contains("bform")) {
+    const row = e.target.closest(".brow"), it = blankData.find(x => x.key === row.dataset.key), inp = e.target.querySelector("input");
+    const ok = gradeBlank(it.ans, inp.value); const st = bState(route.id);
+    if (st[it.key] !== true) st[it.key] = ok;
+    row.className = "brow " + (ok ? "ok" : "no");
+    const an = row.querySelector(".bans"); an.hidden = false; an.innerHTML = ok ? `정답 <b>${esc(it.ans)}</b>` : `정답 <b>${esc(it.ans)}</b> — 한 번 따라 써 보고 넘어가요`;
+    if (!ok) { inp.value = ""; inp.placeholder = it.ans; }
+    blankScore(route.id, WORKS[route.id].sheets[route.sheet||0].id);
+    const next = row.nextElementSibling && row.nextElementSibling.querySelector("input"); if (ok && next) next.focus();
+    return;
+  }
   const art = e.target.closest(".q"), [wid, kind, i] = art.dataset.id.split("|"), q = WORKS[wid][kind][+i], inp = e.target.querySelector("input");
   if (review && review.answered) return;
   const v = q.strict ? inp.value.trim().replace(/\s+/g, " ") : norm(inp.value);
