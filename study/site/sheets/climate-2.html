@@ -215,7 +215,7 @@ body.mode-quiz .qcover { color:#5d6472 !important; }
 (function () {
   var SHEET = document.body.getAttribute('data-sheet') || location.pathname;
   var spread = document.querySelector('.spread');
-  var pages = Array.prototype.slice.call(document.querySelectorAll('.pg'));
+  var pages = Array.prototype.slice.call(spread.querySelectorAll('.pg'));   // 첫 펼침면의 쪽만 넘김 대상 (뒤에 붙은 정리표는 늘 보임)
   var state = { mode: 'notes', page: 'both', zoom: 1 };
   var built = false, items = [];
   var MMPX = 96 / 25.4;
@@ -227,7 +227,7 @@ body.mode-quiz .qcover { color:#5d6472 !important; }
     var w = (A4 || state.page !== 'both' ? 210 : 420) * MMPX;
     document.documentElement.style.zoom = (window.innerWidth / w).toFixed(4);
     // 부모가 iframe 높이를 맞추도록 실제 세로/가로 비율을 알린다 (A4 여러 쪽 대응)
-    parent.postMessage({ type: 'sheet-size', sheet: SHEET, ratio: spread.offsetHeight / spread.offsetWidth }, '*');
+    parent.postMessage({ type: 'sheet-size', sheet: SHEET, ratio: Array.prototype.reduce.call(document.querySelectorAll('.spread'), function (t, sp) { return t + sp.offsetHeight; }, 0) / spread.offsetWidth }, '*');
   }
   function applyPage() {
     if (A4) { fit(); return; }
