@@ -357,8 +357,8 @@ function gradeBlank(a, v) {
   const A = normG(a), V = normG(v); if (!V) return false;
   if (A === V || fuzzy(A, V)) return true;
   if (V.length >= 2 && (A.includes(V) && V.length >= A.length * 0.6 || V.includes(A))) return true;
-  const toks = a.split(/[\s,·→←↔=()\[\]\/+:;~]+/).map(normG).filter(t => /[가-힣]/.test(t) && t.length >= 2 && !/^(그리고|때문|것|함)$/.test(t));
-  if (toks.length >= 2) { const hit = toks.filter(t => fuzzyIn(t, V)).length; return hit >= Math.max(1, Math.round(toks.length * 0.4)); }
+  const toks = a.split(/[\s,·→←↔=()\[\]\/+:;~]+/).map(normG).filter(t => /[가-힣]/.test(t) && t.length >= 2 && !/^(그리고|때문|것|함|처음엔|처음|끝엔|끝|매우|너무|겨우|모두|정말|이것|저것)$/.test(t));
+  if (toks.length >= 2) { const hit = toks.filter(t => fuzzyIn(t, V)).length; return toks.length <= 3 ? hit === toks.length : hit >= Math.ceil(toks.length * 0.6); }   // 짧은 답은 낱말 전부, 긴 답은 60% 이상
   return false;
 }
 const curPage = () => narrow() ? page : "both";
