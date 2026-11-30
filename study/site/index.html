@@ -714,7 +714,7 @@ function drawBlanks() {
       ${long ? `<div class="bans big" hidden>${esc(it.ans)}</div>
         <div class="bact"><span class="muted">떠올려 보고 →</span><button class="btn sm primary" data-reveal>필기 보기</button>
         <button class="btn sm" data-self="1" hidden>알았음 ○</button><button class="btn sm" data-self="0" hidden>몰랐음 ×</button></div>`
-      : `${hintLv ? `<div class="bhint">힌트 <b>${esc(hintOf(it.ans, hintLv, 0))}</b></div>` : ""}<form class="bform"><input autocomplete="off" aria-label="빈칸 답" placeholder="답 쓰기"><button class="btn sm primary">확인</button><button type="button" class="btn sm" data-more>힌트 +1</button></form>
+      : `${hintLv ? `<div class="bhint">힌트 <b>${esc(hintOf(coreOf(it.ans), hintLv, 0))}</b></div>` : ""}<form class="bform"><input autocomplete="off" aria-label="빈칸 답" placeholder="답 쓰기"><button class="btn sm primary">확인</button><button type="button" class="btn sm" data-more>힌트 +1</button></form>
         <div class="bans" hidden></div>`}
     </div>`;
   }).join("") : `<p class="muted" style="padding:20px">${onlyWrong ? "틀린 빈칸이 없어요." : "이 학습지에는 빈칸이 없어요."}</p>`;
@@ -729,12 +729,19 @@ function edit(a, b) { const m = a.length, n = b.length; if (!m || !n) return m |
 const normG = x => x.replace(/[\s#()\[\]{}·,.\/→←↔=!?'"‘’“”~\-:;…<>*★✔＿+]/g, "").toLowerCase();
 function fuzzy(A, V) { const a = jamo(A), v = jamo(V); return edit(a, v) <= Math.max(1, Math.floor(a.length * 0.2)); }
 function fuzzyIn(T, V) { if (V.includes(T)) return true; const L = T.length; for (let k = Math.max(1, L - 1); k <= L + 1; k++) for (let i = 0; i + k <= V.length; i++) if (fuzzy(T, V.slice(i, i + k))) return true; return false; }
+/* 외울 핵심만: '#설의 → 너무 괴롭다! (설의법 = …)' → '설의법' 계열 핵심어 '설의', 괄호 설명·'/ 뒤 덧붙임' 제거 */
+function coreOf(a) {
+  const tag = a.match(/#\s*([^#→=(/!,]+)/);
+  let c = tag ? tag[1] : a;
+  c = c.replace(/\([^)]*\)/g, " ").split(/\s\/\s/)[0].replace(/[!★]+/g, "").replace(/\s+/g, " ").trim();
+  return c.length >= 2 ? c : a;
+}
 function gradeBlank(a, v) {
   const A = normG(a), V = normG(v); if (!V) return false;
   if (A === V || fuzzy(A, V)) return true;
   if (V.length >= 2 && (A.includes(V) && V.length >= A.length * 0.6 || V.includes(A))) return true;
   const toks = a.split(/[\s,·→←↔=()\[\]\/+:;~]+/).map(normG).filter(t => /[가-힣]/.test(t) && t.length >= 2 && !/^(그리고|때문|것|함)$/.test(t));
-  if (toks.length >= 2) { const hit = toks.filter(t => fuzzyIn(t, V)).length; return hit >= Math.max(1, Math.ceil(toks.length * 0.5)); }
+  if (toks.length >= 2) { const hit = toks.filter(t => fuzzyIn(t, V)).length; return hit >= Math.max(1, Math.round(toks.length * 0.4)); }
   return false;
 }
 const curPage = () => narrow() ? page : "both";
@@ -817,7 +824,7 @@ document.addEventListener("click", e => {
   if (t.hasAttribute("data-more")) { const row = t.closest(".brow"), it = blankData.find(x => x.key === row.dataset.key);
     const n = (+row.dataset.more || 0) + 1; row.dataset.more = n; let h = row.querySelector(".bhint");
     if (!h) { h = document.createElement("div"); h.className = "bhint"; row.querySelector(".bform").before(h); }
-    h.innerHTML = `힌트 <b>${esc(hintOf(it.ans, Math.max(hintLv, 1), n))}</b>`; row.querySelector("input").focus(); return; }
+    h.innerHTML = `힌트 <b>${esc(hintOf(coreOf(it.ans), Math.max(hintLv, 1), n))}</b>`; row.querySelector("input").focus(); return; }
   if (t.hasAttribute("data-reveal")) { const row = t.closest(".brow"); row.querySelector(".bans").hidden = false; t.hidden = true; row.querySelectorAll("[data-self]").forEach(b => b.hidden = false); return; }
   if (t.dataset.self !== undefined) { const row = t.closest(".brow"), ok = t.dataset.self === "1"; bState(route.id)[row.dataset.key] = ok;
     row.className = "brow " + (ok ? "ok" : "no"); row.querySelectorAll("[data-self]").forEach(b => b.hidden = true); const nx = row.nextElementSibling && row.nextElementSibling.querySelector("[data-reveal], input"); if (nx) nx.focus({ preventScroll:false }); blankScore(route.id, WORKS[route.id].sheets[route.sheet||0].id); return; }
@@ -854,11 +861,11 @@ document.addEventListener("submit", e => {
   e.preventDefault();
   if (e.target.classList.contains("bform")) {
     const row = e.target.closest(".brow"), it = blankData.find(x => x.key === row.dataset.key), inp = e.target.querySelector("input");
-    const ok = gradeBlank(it.ans, inp.value); const st = bState(route.id);
+    const ok = gradeBlank(coreOf(it.ans), inp.value) || gradeBlank(it.ans, inp.value); const st = bState(route.id);
     if (st[it.key] !== true) st[it.key] = ok;
     row.className = "brow " + (ok ? "ok" : "no");
     const an = row.querySelector(".bans"); an.hidden = false; an.innerHTML = ok ? `정답 <b>${esc(it.ans)}</b>` : `정답 <b>${esc(it.ans)}</b> — 한 번 따라 써 보고 넘어가요`;
-    if (!ok) { inp.value = ""; inp.placeholder = it.ans; }
+    if (!ok) { inp.value = ""; inp.placeholder = coreOf(it.ans); }
     blankScore(route.id, WORKS[route.id].sheets[route.sheet||0].id);
     const next = row.nextElementSibling && row.nextElementSibling.querySelector("input"); if (ok && next) next.focus();
     return;
