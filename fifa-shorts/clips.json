@@ -1,7 +1,7 @@
 {
   "title": {
-    "tag": "2억 가성비",
-    "main": "아크로 맨시티"
+    "tag": "가성비 2억",
+    "main": "CU홀란 아크로 맨시티"
   },
   "pre": 3.5,
   "tail": 1.3,
@@ -75,6 +75,7 @@
     "image": "squad.png",
     "seconds": 2.5,
     "tag": "스쿼드 총합 1억 9,712만 BP",
-    "main": "2억 가성비\n아크로 맨시티"
+    "main": "가성비 2억\nCU홀란 아크로 맨시티",
+    "drive_id": "1xb5ApHw1RBo25EUGiCV7zHS2Own68igt"
   }
 }
