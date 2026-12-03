@@ -1,5 +1,11 @@
 clips/
+clips_*/
 build/
+build_*/
+bgm/
+*.mp4
+*.mp3
+*.wav
 package/
 pretendard-*.tgz
 __pycache__/
