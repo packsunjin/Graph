@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>미적분Ⅰ 뷰어</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+:root { --bg:#f2f2f2; --bar:#fff; --line:#ddd; --ink:#111; --sub:#666; --on:#111; }
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; }
+body { background:var(--bg); color:var(--ink); font:14px/1.4 'Noto Sans KR', sans-serif; display:flex; flex-direction:column; overflow:hidden; }
+header { background:var(--bar); border-bottom:1px solid var(--line); padding:8px 16px; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.name { font-weight:600; margin-right:auto; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:40vw; }
+button { font:inherit; border:1px solid var(--line); background:#fff; color:var(--ink); border-radius:6px; height:32px; min-width:32px; padding:0 10px; cursor:pointer; }
+button:hover { background:#f6f6f6; }
+button.on { background:var(--on); color:#fff; border-color:var(--on); }
+button:disabled { opacity:.35; cursor:default; }
+.grp { display:flex; align-items:center; gap:4px; }
+.num { min-width:52px; text-align:center; color:var(--sub); }
+.dot { width:18px; height:18px; border-radius:50%; border:2px solid #fff; box-shadow:0 0 0 1px var(--line); padding:0; min-width:0; height:18px; }
+.dot.on { box-shadow:0 0 0 2px var(--ink); }
+#view { flex:1; overflow:auto; padding:16px; touch-action:pan-x pan-y; }
+#stage { position:relative; margin:0 auto; background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.15); }
+#stage canvas { position:absolute; inset:0; width:100%; height:100%; }
+#ink { touch-action:none; }
+#drop { position:fixed; inset:0; background:rgba(0,0,0,.4); color:#fff; font-size:18px; display:none; align-items:center; justify-content:center; }
+#drop.on { display:flex; }
+@media (max-width:600px) { .name { display:none; } header { padding:8px; } }
+</style>
+</head>
+<body>
+<header>
+  <span class="name" id="name">미적분Ⅰ 교과서</span>
+  <button id="open">PDF 열기</button>
+  <input type="file" id="file" accept="application/pdf" hidden>
+  <div class="grp">
+    <button id="prev" aria-label="이전 쪽">‹</button><span class="num" id="num">1 / 1</span><button id="next" aria-label="다음 쪽">›</button>
+  </div>
+  <div class="grp">
+    <button id="zout" aria-label="축소">−</button><button id="zfit">맞춤</button><button id="zin" aria-label="확대">+</button>
+  </div>
+  <div class="grp">
+    <button data-tool="none" class="on">보기</button>
+    <button data-tool="pen">펜</button>
+    <button data-tool="hl">형광펜</button>
+    <button data-tool="erase">지우개</button>
+    <span id="colors" class="grp"></span>
+    <button id="undo">되돌리기</button>
+  </div>
+</header>
+<div id="view"><div id="stage"><canvas id="pdf"></canvas><canvas id="ink"></canvas></div></div>
+<div id="drop">PDF를 놓으면 열립니다</div>
+
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+const BUILTIN = '__PDF_B64__';
+const $ = id => document.getElementById(id);
+const COLORS = { pen:['#111111','#d62828','#1d4ed8'], hl:['#ffe14d','#9be7a0','#9cc8ff'] };
+const S = { doc:null, key:'builtin', page:1, zoom:0, fit:true, tool:'none', color:{ pen:COLORS.pen[0], hl:COLORS.hl[0] }, ink:{}, cur:null, task:null };
+const pdfC = $('pdf'), inkC = $('ink'), ictx = inkC.getContext('2d');
+
+// 필기 저장(이 브라우저에만)
+function loadInk() { try { S.ink = JSON.parse(localStorage.getItem('ink:' + S.key)) || {}; } catch (e) { S.ink = {}; } }
+function saveInk() { try { localStorage.setItem('ink:' + S.key, JSON.stringify(S.ink)); } catch (e) {} }
+const strokes = () => (S.ink[S.page] ||= []);
+
+async function openDoc(data, name, key) {
+  S.doc = await pdfjsLib.getDocument({ data }).promise;
+  S.key = key; S.page = 1; S.fit = true; loadInk();
+  $('name').textContent = name;
+  render();
+}
+
+async function render() {
+  const p = await S.doc.getPage(S.page);
+  const base = p.getViewport({ scale:1 });
+  if (S.fit) S.zoom = Math.min($('view').clientWidth - 32, 860) / base.width;
+  const vp = p.getViewport({ scale:S.zoom });
+  const dpr = window.devicePixelRatio || 1;
+  $('stage').style.width = vp.width + 'px'; $('stage').style.height = vp.height + 'px';
+  for (const c of [pdfC, inkC]) { c.width = Math.round(vp.width * dpr); c.height = Math.round(vp.height * dpr); }
+  if (S.task) S.task.cancel();
+  S.task = p.render({ canvasContext:pdfC.getContext('2d'), viewport:p.getViewport({ scale:S.zoom * dpr }) });
+  S.task.promise.catch(() => {});
+  $('num').textContent = S.page + ' / ' + S.doc.numPages;
+  $('prev').disabled = S.page <= 1; $('next').disabled = S.page >= S.doc.numPages;
+  drawInk();
+}
+
+// 획은 쪽 크기에 대한 비율(0~1)로 저장 → 확대해도 제자리
+function drawInk() {
+  const w = inkC.width, h = inkC.height;
+  ictx.clearRect(0, 0, w, h);
+  for (const s of [...strokes(), ...(S.cur ? [S.cur] : [])]) {
+    ictx.save();
+    ictx.lineCap = ictx.lineJoin = 'round';
+    ictx.strokeStyle = s.c; ictx.lineWidth = s.w * w;
+    if (s.t === 'hl') { ictx.globalAlpha = .4; ictx.globalCompositeOperation = 'multiply'; }
+    ictx.beginPath();
+    s.p.forEach(([x, y], i) => i ? ictx.lineTo(x * w, y * h) : ictx.moveTo(x * w, y * h));
+    if (s.p.length === 1) ictx.lineTo(s.p[0][0] * w + .1, s.p[0][1] * h);
+    ictx.stroke(); ictx.restore();
+  }
+}
+
+function pos(e) { const r = inkC.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; }
+function eraseAt([x, y]) {
+  const r = inkC.getBoundingClientRect(), tol = 10 / r.width, a = strokes();
+  const keep = a.filter(s => !s.p.some(([px, py]) => Math.hypot(px - x, (py - y) * r.height / r.width) < tol + s.w / 2));
+  if (keep.length !== a.length) { S.ink[S.page] = keep; drawInk(); saveInk(); }
+}
+
+// 손가락은 화면 이동, 펜·마우스는 필기
+inkC.addEventListener('pointerdown', e => {
+  if (S.tool === 'none' || e.pointerType === 'touch') return;
+  inkC.setPointerCapture(e.pointerId);
+  if (S.tool === 'erase') { S.erasing = true; eraseAt(pos(e)); return; }
+  const r = inkC.getBoundingClientRect();
+  S.cur = { t:S.tool, c:S.color[S.tool], w:(S.tool === 'hl' ? 16 : 2.5) / r.width, p:[pos(e)] };
+  drawInk();
+});
+inkC.addEventListener('pointermove', e => {
+  if (S.erasing) return eraseAt(pos(e));
+  if (S.cur) { S.cur.p.push(pos(e)); drawInk(); }
+});
+function end() {
+  S.erasing = false;
+  if (S.cur) { strokes().push(S.cur); S.cur = null; saveInk(); drawInk(); }
+}
+inkC.addEventListener('pointerup', end); inkC.addEventListener('pointercancel', end);
+
+function setTool(t) {
+  S.tool = t;
+  document.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
+  inkC.style.pointerEvents = t === 'none' ? 'none' : 'auto';
+  inkC.style.cursor = t === 'erase' ? 'cell' : 'crosshair';
+  const box = $('colors'); box.innerHTML = '';
+  (COLORS[t] || []).forEach(c => {
+    const b = document.createElement('button');
+    b.className = 'dot' + (S.color[t] === c ? ' on' : ''); b.style.background = c; b.ariaLabel = '색';
+    b.onclick = () => { S.color[t] = c; setTool(t); };
+    box.appendChild(b);
+  });
+}
+document.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => setTool(b.dataset.tool));
+setTool('none');
+
+$('undo').onclick = () => { strokes().pop(); saveInk(); drawInk(); };
+$('prev').onclick = () => { if (S.page > 1) { S.page--; render(); $('view').scrollTop = 0; } };
+$('next').onclick = () => { if (S.page < S.doc.numPages) { S.page++; render(); $('view').scrollTop = 0; } };
+$('zin').onclick = () => { S.fit = false; S.zoom = Math.min(S.zoom * 1.2, 4); render(); };
+$('zout').onclick = () => { S.fit = false; S.zoom = Math.max(S.zoom / 1.2, .3); render(); };
+$('zfit').onclick = () => { S.fit = true; render(); };
+addEventListener('resize', () => { if (S.fit && S.doc) render(); });
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.key === 'ArrowLeft') $('prev').click();
+  if (e.key === 'ArrowRight') $('next').click();
+  if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); $('undo').click(); }
+});
+
+// PDF 열기: 버튼 또는 끌어다 놓기
+async function openFile(f) {
+  if (!f || f.type !== 'application/pdf') return;
+  openDoc(new Uint8Array(await f.arrayBuffer()), f.name.replace(/\.pdf$/i, ''), f.name + ':' + f.size);
+}
+$('open').onclick = () => $('file').click();
+$('file').onchange = e => openFile(e.target.files[0]);
+addEventListener('dragover', e => { e.preventDefault(); $('drop').classList.add('on'); });
+addEventListener('dragleave', e => { if (!e.relatedTarget) $('drop').classList.remove('on'); });
+addEventListener('drop', e => { e.preventDefault(); $('drop').classList.remove('on'); openFile(e.dataTransfer.files[0]); });
+
+openDoc(Uint8Array.from(atob(BUILTIN), c => c.charCodeAt(0)), '미적분Ⅰ 교과서', 'builtin');
+</script>
+</body>
+</html>
