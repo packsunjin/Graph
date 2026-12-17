@@ -1,0 +1,16 @@
+# C5. 컴퓨터 비전 개념
+
+> **C5. 컴퓨터 비전 개념**
+>
+> 컴퓨터 비전 작업, 이미지 필터, CNN, ViT와 이미지 생성의 원리를 학습합니다.
+>
+
+## 📚 학습할 Unit
+
+- 📄 [C5-U01. 컴퓨터 비전 개념 소개](01.%20C5-U01.%20%EC%BB%B4%ED%93%A8%ED%84%B0%20%EB%B9%84%EC%A0%84%20%EA%B0%9C%EB%85%90%20%EC%86%8C%EA%B0%9C/README.md)
+- 📄 [C5-U02. 컴퓨터 비전 작업의 유형](02.%20C5-U02.%20%EC%BB%B4%ED%93%A8%ED%84%B0%20%EB%B9%84%EC%A0%84%20%EC%9E%91%EC%97%85%EC%9D%98%20%EC%9C%A0%ED%98%95/README.md)
+- 📄 [C5-U03. 이미지 처리와 필터](03.%20C5-U03.%20%EC%9D%B4%EB%AF%B8%EC%A7%80%20%EC%B2%98%EB%A6%AC%EC%99%80%20%ED%95%84%ED%84%B0/README.md)
+- 📄 [C5-U04. 합성곱 신경망(CNN)](04.%20C5-U04.%20%ED%95%A9%EC%84%B1%EA%B3%B1%20%EC%8B%A0%EA%B2%BD%EB%A7%9D%28CNN%29/README.md)
+- 📄 [C5-U05. Vision Transformer(ViT)](05.%20C5-U05.%20Vision%20Transformer%28ViT%29/README.md)
+- 📄 [C5-U06. 생성형 AI로 이미지 만들기](06.%20C5-U06.%20%EC%83%9D%EC%84%B1%ED%98%95%20AI%EB%A1%9C%20%EC%9D%B4%EB%AF%B8%EC%A7%80%20%EB%A7%8C%EB%93%A4%EA%B8%B0/README.md)
+- 📄 [C5-U07. 컴퓨터 비전 개념 종합 정리](07.%20C5-U07.%20%EC%BB%B4%ED%93%A8%ED%84%B0%20%EB%B9%84%EC%A0%84%20%EA%B0%9C%EB%85%90%20%EC%A2%85%ED%95%A9%20%EC%A0%95%EB%A6%AC/README.md)
