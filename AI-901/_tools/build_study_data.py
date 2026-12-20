@@ -64,7 +64,7 @@ def build_grading(stem_md, ans):
     if len(parts) >= 2 and all(p.lower() in YES | NO for p in parts):
         stmts = []
         for l in lines:
-            m = re.match(r"^(\d+)[.)]\s+(.+)", l)
+            m = re.match(r"^(?:\*\*)?(\d+)[.)](?:\*\*)?\s+(.+)", l)
             if m:
                 stmts.append(re.sub(r"\*\*선택지:\*\*.*$", "", m.group(2)).strip())
         if len(stmts) != len(parts):
@@ -125,7 +125,9 @@ def remove_options_from_stem(stem_md, grading):
             out.append(l)
         return "\n".join(out)
     if grading["kind"] == "yn":
-        return re.sub(r"\*\*선택지:\*\*\s*A\. 예 / B\. 아니요", "", stem_md)
+        stem_md = re.sub(r"\*\*선택지:\*\*\s*A\. 예 / B\. 아니요", "", stem_md)
+        return "\n".join(l for l in stem_md.split("\n")
+                         if re.sub(r"^> ?", "", l).strip() not in ("A. 예", "B. 아니오", "B. 아니요"))
     return stem_md
 
 

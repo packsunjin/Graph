@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI-901 합격 파이프라인</title>
+<meta name="claude:search" content="AI-901 (Azure AI Fundamentals) 시험 대비 학습 앱. 시험일까지 날짜별 할 일, 178문항 자동 채점 문제풀이, 틀린 문제 반복, 45분 모의고사, 용어 플래시카드와 핵심 정리를 한 화면에서 진행한다. 진한 초록 상단 띠에 D-day와 합격 준비도를 보여 주는 문제집·오답노트형 도구.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --green:#00463c;--lime:#e6f5c8;--coral:#ff6f59;
+  --bg:light-dark(#ffffff,#0f1a18);--ink:light-dark(#0e1a17,#eef3ef);--ink2:light-dark(#4a5a55,#a9b8b2);
+  --line:light-dark(#dfe6e2,#26352f);--card:light-dark(#f6f8f6,#16231f);--ok:light-dark(#1d7a4f,#6fd3a0);
+  --bad:light-dark(#c8402b,#ff8a75);--warn:light-dark(#9a6a00,#f0c15a);--sel:light-dark(#e6f5c8,#23402f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight","Noto Sans KR",sans-serif;line-height:1.15;margin:0}
+a{color:inherit}
+button{font:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere;background:var(--card);padding:1px 5px;border-radius:4px;font-size:.92em}
+img{max-width:100%;height:auto;border-radius:6px;border:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;margin:8px 0}td,th{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.wrap{max-width:1040px;margin:0 auto;padding:0 16px}
+
+header{background:var(--green);color:#fff;padding:22px 0 0}
+.top{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;align-items:end}
+.top h1{font-size:clamp(30px,5vw,46px)}
+.top p{margin:8px 0 0;color:var(--lime)}
+.dday{display:flex;gap:18px;flex-wrap:wrap;justify-content:flex-end;text-align:right}
+.dday b{display:block;font:700 clamp(34px,6vw,52px)/1 "Inter Tight",sans-serif}
+.dday span{color:var(--lime);font-size:14px}
+.ready{margin:18px 0 0;display:grid;gap:6px}
+.ready .bar{height:12px;background:rgba(255,255,255,.16);border-radius:6px;overflow:hidden}
+.ready .bar i{display:block;height:100%;background:var(--lime);border-radius:6px;transition:width .4s}
+.ready small{color:var(--lime)}
+nav{display:flex;gap:4px;overflow-x:auto;margin-top:16px;scrollbar-width:none}
+nav a{flex:none;padding:12px 14px;color:#fff;text-decoration:none;border-radius:8px 8px 0 0;font-weight:500;min-height:44px}
+nav a[aria-current=page]{background:var(--bg);color:var(--ink)}
+main{padding:22px 0 60px}
+section[hidden]{display:none}
+h2{font-size:26px;margin:0 0 12px}
+h3{font-size:19px;margin:22px 0 10px}
+.muted{color:var(--ink2);font-size:14px}
+.btn{border:0;border-radius:10px;padding:12px 18px;min-height:44px;background:var(--green);color:#fff;font-weight:700}
+.btn.alt{background:var(--card);color:var(--ink);border:1px solid var(--line);font-weight:500}
+.btn.hot{background:var(--coral);color:#1a0b07}
+.btn.alt[aria-pressed=true]{background:var(--sel);border-color:var(--green)}
+.btn:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+select,input[type=date],input[type=text],textarea{font:inherit;font-size:16px;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+
+.next{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;background:var(--lime);color:#0e1a17;border-radius:14px;padding:18px 20px;margin-bottom:18px}
+.next h3{margin:0 0 4px;color:#0e1a17}
+.next p{margin:0}
+.days{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.day{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--card)}
+.day.today{border:2px solid var(--green);background:var(--bg)}
+:root[data-theme=dark] .day.today{border-color:var(--lime)}
+.day h3{margin:0 0 2px}
+.day ul{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:6px}
+.day li label{display:flex;gap:10px;align-items:flex-start;cursor:pointer;padding:6px 0}
+.day li input{width:20px;height:20px;margin-top:3px;flex:none;accent-color:var(--green)}
+.day li.done span{text-decoration:line-through;color:var(--ink2)}
+.day li a{font-size:14px;margin-left:30px}
+
+.topics{display:grid;gap:10px;margin:8px 0 20px}
+.tp{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) 7.5em;gap:10px;align-items:center;font-size:15px}
+.tp .bar{height:14px;background:var(--card);border:1px solid var(--line);border-radius:7px;overflow:hidden;display:flex}
+.tp .bar i{display:block;height:100%}
+.tp .r{text-align:right;font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--ink2)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.c-ok{background:var(--ok)}.c-bad{background:var(--bad)}.c-warn{background:var(--warn)}
+
+.qhead{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.pill{display:inline-block;font-size:13px;padding:3px 10px;border-radius:99px;background:var(--card);border:1px solid var(--line)}
+.pill.bad{background:var(--bad);color:#fff;border-color:transparent}
+.qbox{border:1px solid var(--line);border-radius:14px;padding:18px;background:var(--bg)}
+.stem p{margin:.4em 0}
+.stem blockquote{margin:.4em 0;padding-left:12px;border-left:3px solid var(--line)}
+.opts{display:grid;gap:8px;margin:14px 0}
+.opt{display:flex;gap:12px;text-align:left;align-items:flex-start;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:12px 14px;min-height:48px;width:100%}
+.opt b{flex:none;width:1.6em}
+.opt[aria-pressed=true]{background:var(--sel);border-color:var(--green)}
+.opt.right{border:2px solid var(--ok)}.opt.wrong{border:2px solid var(--bad)}
+.yn{display:grid;gap:8px;margin:14px 0}
+.ynrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--card)}
+.ynrow.right{border:2px solid var(--ok)}.ynrow.wrong{border:2px solid var(--bad)}
+.seg{display:flex;gap:4px}
+.seg button{min-width:64px;min-height:44px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px}
+.seg button[aria-pressed=true]{background:var(--green);color:#fff;border-color:var(--green)}
+.verdict{font-weight:700;font-size:18px;margin:12px 0 6px}
+.verdict.ok{color:var(--ok)}.verdict.no{color:var(--bad)}
+.explain{border-top:1px solid var(--line);margin-top:12px;padding-top:8px}
+.explain h3{font-size:16px;margin:12px 0 4px}
+.prog{height:6px;background:var(--card);border-radius:3px;overflow:hidden;margin:6px 0 14px}.prog i{display:block;height:100%;background:var(--green)}
+.timer{font:700 22px "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}
+.timer.low{color:var(--bad)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
+.tile{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--card)}
+.tile b{display:block;font:700 30px "Inter Tight",sans-serif}
+.card{border:1px solid var(--line);border-radius:16px;padding:28px 22px;min-height:220px;display:grid;place-items:center;text-align:center;background:var(--card);font-size:20px}
+.card .back{font-size:17px;color:var(--ink2);margin-top:14px}
+.pts{list-style:none;padding:0;display:grid;gap:8px}
+.pts li{border-left:4px solid var(--line);padding:6px 12px;background:var(--card);border-radius:0 8px 8px 0}
+.pts li.hot{border-left-color:var(--coral)}
+.pts small{display:block;color:var(--ink2);font-size:13px}
+.mocks{display:grid;gap:6px}
+.mk{display:grid;grid-template-columns:7em minmax(0,1fr) 4.5em;gap:10px;align-items:center;font-size:14px}
+.mk .bar{height:12px;background:var(--card);border:1px solid var(--line);border-radius:6px;position:relative;overflow:hidden}
+.mk .bar i{display:block;height:100%}
+.mk .bar s{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.on{opacity:1}
+@media(max-width:700px){.top{grid-template-columns:1fr}.dday{justify-content:flex-start;text-align:left}.tp{grid-template-columns:minmax(0,1fr) 6.5em}.tp .bar{grid-column:1/-1;order:3}.next{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>AI-901 합격 파이프라인</h1>
+        <p id="sub">시험일까지 문제 → 오답 → 모의고사 순서로 끝냅니다</p>
+      </div>
+      <div class="dday">
+        <div><b id="dd">D-?</b><span id="ddate">시험일</span></div>
+        <div><b id="score">0%</b><span>최근 정답률</span></div>
+      </div>
+    </div>
+    <div class="ready">
+      <div class="bar"><i id="readyBar" style="width:0%"></i></div>
+      <small id="readyText">합격 준비도 계산 중</small>
+    </div>
+    <nav id="nav">
+      <a href="#today">오늘 할 일</a>
+      <a href="#quiz">문제풀이</a>
+      <a href="#mock">모의고사</a>
+      <a href="#cards">용어 카드</a>
+      <a href="#points">핵심 정리</a>
+      <a href="#stats">기록·설정</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="v-today">
+    <div class="next" id="next"></div>
+    <h2>영역별 진도</h2>
+    <div class="legend"><span><i class="c-ok"></i>맞힘</span><span><i class="c-bad"></i>틀림(복습 대상)</span><span><i class="c-warn"></i>한 번 고쳐 맞힘</span><span>회색 = 아직 안 품</span></div>
+    <div class="topics" id="topics"></div>
+    <h2>날짜별 계획</h2>
+    <div class="days" id="days"></div>
+  </section>
+
+  <section id="v-quiz" hidden>
+    <div id="quizSetup">
+      <h2>문제풀이</h2>
+      <p class="muted">틀린 문제는 몇 문제 뒤에 다시 나옵니다. 오답 목록에서 빠지려면 이어서 두 번 맞혀야 합니다.</p>
+      <div class="row">
+        <select id="qSet" aria-label="문제 범위">
+          <option value="wrong">틀린 문제만</option>
+          <option value="new">아직 안 푼 문제</option>
+          <option value="all">전체 178문항</option>
+          <option value="M">모듈별 126문항</option>
+          <option value="Q">문제은행 52문항</option>
+        </select>
+        <select id="qTopic" aria-label="영역"></select>
+        <select id="qOrder" aria-label="순서"><option value="seq">순서대로</option><option value="rand">섞기</option></select>
+        <button class="btn" id="qStart">시작</button>
+      </div>
+      <p class="muted" id="qCount"></p>
+    </div>
+    <div id="quizRun" hidden></div>
+  </section>
+
+  <section id="v-mock" hidden>
+    <div id="mockSetup">
+      <h2>모의고사</h2>
+      <p>실제 시험처럼 <b>45문항 · 45분</b>입니다. 문항은 영역 비중대로 뽑고, 아직 덜 맞힌 문제가 먼저 나옵니다. 해설은 다 풀고 나서 봅니다.</p>
+      <p class="muted">기준: 시험 합격선은 700/1000점입니다. 여기서는 여유를 두고 <b>85% 이상을 두 번</b> 받으면 준비된 것으로 봅니다.</p>
+      <div class="row"><button class="btn hot" id="mStart">모의고사 시작</button></div>
+      <h3>지난 모의고사</h3>
+      <div class="mocks" id="mocks"></div>
+    </div>
+    <div id="mockRun" hidden></div>
+  </section>
+
+  <section id="v-cards" hidden>
+    <h2>용어 카드</h2>
+    <p class="muted">시험은 정의를 주고 용어를 묻는 경우가 많습니다. 양쪽 방향으로 모두 연습하세요.</p>
+    <div class="row">
+      <select id="cSet" aria-label="카드 범위"><option value="hot">시험출제 표시 용어</option><option value="miss">모르는 카드만</option><option value="all">전체</option></select>
+      <select id="cTopic" aria-label="영역"></select>
+      <select id="cDir" aria-label="방향"><option value="d2t">정의 → 용어</option><option value="t2d">용어 → 정의</option></select>
+      <button class="btn" id="cStart">시작</button>
+    </div>
+    <p class="muted" id="cCount"></p>
+    <div id="cardRun"></div>
+  </section>
+
+  <section id="v-points" hidden>
+    <h2>핵심 정리</h2>
+    <p class="muted">유닛마다 끝에 있는 '핵심 정리'를 모았습니다. 시험 직전에는 주황 표시(시험출제)만 훑으세요.</p>
+    <div class="row">
+      <select id="pSet" aria-label="범위"><option value="hot">시험출제만</option><option value="all">전체</option></select>
+      <select id="pTopic" aria-label="영역"></select>
+    </div>
+    <ul class="pts" id="pts"></ul>
+  </section>
+
+  <section id="v-stats" hidden>
+    <h2>기록·설정</h2>
+    <div class="grid2" id="tiles"></div>
+    <h3>시험일</h3>
+    <div class="row"><input type="date" id="examDate" aria-label="시험일"><select id="examTime" aria-label="시험 시각"><option>16:30</option><option>18:30</option></select><button class="btn alt" id="saveDate">저장</button></div>
+    <h3>저장 위치</h3>
+    <p class="muted" id="syncInfo">이 브라우저에 저장됩니다.</p>
+    <h3>백업</h3>
+    <p class="muted">진도를 다른 기기로 옮기거나 보관할 때 씁니다.</p>
+    <div class="row"><button class="btn alt" id="copyBk">진도 복사</button><button class="btn alt" id="showImp">붙여넣어 복원</button></div>
+    <div id="impBox" hidden style="margin-top:10px"><textarea id="impText" rows="4" style="width:100%" aria-label="백업 붙여넣기"></textarea><div class="row" style="margin-top:6px"><button class="btn" id="doImp">복원</button></div></div>
+    <h3>초기화</h3>
+    <div class="row"><button class="btn alt" id="resetBtn">모든 진도 지우기</button><span id="resetAsk" hidden>정말 지울까요? <button class="btn hot" id="resetYes">지우기</button> <button class="btn alt" id="resetNo">취소</button></span></div>
+  </section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script type="application/json" id="data">/*DATA*/</script>
+<script>
+{
+const D = JSON.parse(document.getElementById('data').textContent);
+const Q = D.questions, CARDS = D.cards, PTS = D.points;
+const TOP = D.topics;
+const QI = Object.fromEntries(Q.map(q => [q.id, q]));
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const KEY = 'ai901.progress.v1';
+const DEFAULT_EXAM = '2026-12-22';
+
+/* ---------- state ---------- */
+const blank = () => ({ v: 1, updated: 0, exam: DEFAULT_EXAM, time: '16:30', q: {}, c: {}, plan: {}, mocks: [] });
+let S = blank();
+try { const raw = localStorage.getItem(KEY); if (raw) S = Object.assign(blank(), JSON.parse(raw)); } catch (e) {}
+
+let db = null, docRef = null, saving = false, pending = false, saveTimer = null;
+function save() {
+  S.updated = Date.now();
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+  clearTimeout(saveTimer); saveTimer = setTimeout(pushRemote, 1200);
+}
+async function pushRemote() {
+  if (!docRef) return;
+  if (saving) { pending = true; return; }
+  saving = true;
+  try { await docRef.set(JSON.parse(JSON.stringify(S))); } catch (e) { $('syncInfo').textContent = '계정 저장에 실패해 이 브라우저에만 저장했습니다.'; }
+  saving = false;
+  if (pending) { pending = false; pushRemote(); }
+}
+(async () => {
+  try {
+    if (!window.claude?.use) return;
+    const [d, u] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
+    if (!d || !u) return;
+    const id = await u.id();
+    if (!id) return;
+    db = d; docRef = db.doc('data/users/' + id + '/progress');
+    const snap = await docRef.get();
+    if (snap.exists) {
+      const r = snap.data();
+      if ((r.updated || 0) > (S.updated || 0)) { S = Object.assign(blank(), JSON.parse(JSON.stringify(r))); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} renderAll(); }
+      else if ((S.updated || 0) > (r.updated || 0)) pushRemote();
+    } else if (!snap.metadata?.fromCache && S.updated) pushRemote();
+    $('syncInfo').textContent = '내 계정에 저장됩니다. 휴대폰과 PC에서 같은 진도가 이어집니다.';
+  } catch (e) {}
+})();
+
+/* ---------- question status ---------- */
+// st: undefined=new, 'bad'=last wrong, 'fix'=right once after wrong, 'ok'=mastered
+const qs = id => S.q[id] || null;
+function mark(id, ok) {
+  const r = S.q[id] || { n: 0, k: 0, st: null };
+  r.n++; if (ok) r.k++;
+  if (!ok) r.st = 'bad';
+  else if (r.st === 'bad') r.st = 'fix';
+  else r.st = 'ok';
+  r.t = Date.now(); r.last = ok;
+  S.q[id] = r; save();
+}
+const isWrong = id => { const s = qs(id); return s && (s.st === 'bad' || s.st === 'fix'); };
+
+function readiness() {
+  const tried = Q.filter(q => qs(q.id)).length;
+  const lastOk = Q.filter(q => qs(q.id)?.last).length;
+  const acc = tried ? lastOk / tried : 0;
+  const wrong = Q.filter(q => isWrong(q.id)).length;
+  const goodMocks = S.mocks.filter(m => m.pct >= 85).length;
+  const parts = [
+    { w: 35, v: tried / Q.length, t: `${tried}/${Q.length}문항 풀이` },
+    { w: 25, v: tried ? Math.max(0, 1 - wrong / Math.max(10, tried * .25)) : 0, t: `오답 ${wrong}개 남음` },
+    { w: 40, v: Math.min(1, goodMocks / 2), t: `85% 넘은 모의고사 ${goodMocks}/2회` },
+  ];
+  const pct = Math.round(parts.reduce((a, p) => a + p.w * p.v, 0));
+  return { pct, acc, tried, wrong, goodMocks, parts };
+}
+
+/* ---------- dates ---------- */
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const parseYmd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const dayDiff = () => Math.round((parseYmd(S.exam) - parseYmd(ymd(new Date()))) / 864e5);
+const kday = d => `${d.getMonth() + 1}/${d.getDate()}(${'일월화수목금토'[d.getDay()]})`;
+
+/* ---------- plan ---------- */
+const P = (id, text, act) => ({ id, text, act });
+function plan() {
+  const ex = parseYmd(S.exam);
+  const n = Math.max(0, dayDiff());
+  const at = k => { const d = new Date(ex); d.setDate(d.getDate() - k); return d; };
+  const days = [];
+  const early = [
+    P('reg', '단체시험 접수 완료 (STK · 단체코드 squarenet · 시험 아이디는 Certiport 아이디)'),
+    P('m2', '모듈 2 생성형 AI·에이전트 40문항 풀기', { quiz: ['M', 2] }),
+    P('m1', '모듈 1 책임 있는 AI 21문항 풀기 + 6원칙 외우기', { quiz: ['M', 1] }),
+    P('w1', '틀린 문제 다시 풀기 (오답 0개까지)', { quiz: ['wrong', 0] }),
+    P('c1', '시험출제 용어 카드 한 바퀴 (정의 → 용어)', { cards: 'hot' }),
+  ];
+  const mid = [
+    P('m5', '모듈 5 컴퓨터 비전 23문항', { quiz: ['M', 5] }),
+    P('m6', '모듈 6 정보 추출 17문항', { quiz: ['M', 6] }),
+    P('m4', '모듈 4 음성 AI 15문항', { quiz: ['M', 4] }),
+    P('m3', '모듈 3 NLP 10문항', { quiz: ['M', 3] }),
+    P('qb', '문제은행 52문항 (실전형: Hotspot · Yes/No · 드래그앤드롭)', { quiz: ['Q', 0] }),
+    P('w2', '틀린 문제 다시 풀기', { quiz: ['wrong', 0] }),
+    P('mk1', '모의고사 1회 (45문항 · 45분)', { mock: 1 }),
+    P('pc', 'Windows PC에 Compass Cloud 설치·실행 확인, Certiport 로그인 확인'),
+    P('ph', 'Zoom용 휴대폰·태블릿, 신분증(주민번호 뒷자리 가림) 준비'),
+  ];
+  const last = [
+    P('w3', '오전: 틀린 문제만 다시 풀기', { quiz: ['wrong', 0] }),
+    P('mk2', '모의고사 2회 — 목표 85% 이상', { mock: 1 }),
+    P('pt', '핵심 정리 시험출제만 훑기 (20분)', { points: 1 }),
+    P('c2', '모르는 용어 카드만 다시', { cards: 'miss' }),
+    P('go', `${S.time} 시작 10분 전: 휴대폰으로 Zoom 입장 · PC 프로그램 모두 종료 · 감독관 안내에 따라 Compass Cloud 로그인`),
+  ];
+  if (n >= 2) {
+    days.push({ d: at(n), items: early });
+    if (n > 2) days.push({ d: at(n - 1), label: `${kday(at(n - 1))} ~ ${kday(at(2))}`, items: mid.slice(0, 6) });
+    days.push({ d: at(1), items: n > 2 ? mid.slice(6) : mid });
+    days.push({ d: ex, items: last });
+  } else if (n === 1) {
+    days.push({ d: at(1), items: [...early.slice(1, 4), mid[4], mid[6], mid[7], mid[8]] });
+    days.push({ d: ex, items: last });
+  } else {
+    days.push({ d: ex, items: last });
+  }
+  return days;
+}
+function nextAction() {
+  for (const day of plan()) for (const it of day.items) if (!S.plan[it.id]) return { day, it };
+  return null;
+}
+
+/* ---------- header ---------- */
+function renderHeader() {
+  const n = dayDiff();
+  $('dd').textContent = n > 0 ? `D-${n}` : n === 0 ? 'D-DAY' : `D+${-n}`;
+  $('ddate').textContent = `${kday(parseYmd(S.exam))} ${S.time} 시험`;
+  const r = readiness();
+  $('score').textContent = r.tried ? Math.round(r.acc * 100) + '%' : '–';
+  $('readyBar').style.width = r.pct + '%';
+  $('readyText').textContent = `합격 준비도 ${r.pct}% · ` + r.parts.map(p => p.t).join(' · ');
+}
+
+/* ---------- today ---------- */
+function topicRows() {
+  return Object.entries(TOP).map(([k, name]) => {
+    const qq = Q.filter(q => q.topic == k);
+    const c = { ok: 0, bad: 0, fix: 0 };
+    qq.forEach(q => { const s = qs(q.id); if (s) c[s.st === 'bad' ? 'bad' : s.st === 'fix' ? 'fix' : 'ok']++; });
+    const w = x => (x / qq.length * 100).toFixed(1) + '%';
+    const tried = c.ok + c.bad + c.fix;
+    return `<div class="tp"><span>${esc(name)}</span><span class="bar" role="img" aria-label="${esc(name)}: 맞힘 ${c.ok}, 틀림 ${c.bad}, 고쳐 맞힘 ${c.fix}, 전체 ${qq.length}"><i class="c-ok" style="width:${w(c.ok)}"></i><i class="c-warn" style="width:${w(c.fix)}"></i><i class="c-bad" style="width:${w(c.bad)}"></i></span><span class="r">${tried}/${qq.length}${c.bad ? ` · <b style="color:var(--bad)">${c.bad}틀림</b>` : ''}</span></div>`;
+  }).join('');
+}
+function actLink(it) {
+  const a = it.act; if (!a) return '';
+  if (a.quiz) return `<a href="#quiz" data-quiz="${a.quiz[0]}|${a.quiz[1]}">바로 풀기 →</a>`;
+  if (a.mock) return `<a href="#mock">모의고사로 →</a>`;
+  if (a.cards) return `<a href="#cards" data-cards="${a.cards}">카드 열기 →</a>`;
+  if (a.points) return `<a href="#points">핵심 정리로 →</a>`;
+  return '';
+}
+function renderToday() {
+  const today = ymd(new Date());
+  const nx = nextAction();
+  $('next').innerHTML = nx
+    ? `<div><p class="muted" style="color:#2b3d36">지금 할 일 · ${kday(nx.day.d)}</p><h3>${esc(nx.it.text)}</h3></div>${nx.it.act ? `<button class="btn" id="goNext">시작하기</button>` : `<button class="btn" id="goNext">완료로 표시</button>`}`
+    : `<div><h3>계획을 모두 마쳤습니다</h3><p>틀린 문제와 모의고사로 감을 유지하세요.</p></div><a class="btn" href="#mock" style="text-decoration:none">모의고사</a>`;
+  if (nx) $('goNext').onclick = () => { if (!nx.it.act) { S.plan[nx.it.id] = 1; save(); renderAll(); } else runAct(nx.it.act); };
+  $('topics').innerHTML = topicRows();
+  $('days').innerHTML = plan().map(day => {
+    const isT = ymd(day.d) === today;
+    const done = day.items.filter(i => S.plan[i.id]).length;
+    return `<div class="day${isT ? ' today' : ''}"><h3>${day.label || kday(day.d)}${isT ? ' · 오늘' : ''}</h3><span class="muted">${done}/${day.items.length} 완료</span><ul>${day.items.map(it => `<li class="${S.plan[it.id] ? 'done' : ''}"><label><input type="checkbox" data-plan="${it.id}" ${S.plan[it.id] ? 'checked' : ''}><span>${esc(it.text)}</span></label>${actLink(it)}</li>`).join('')}</ul></div>`;
+  }).join('');
+}
+$('days').addEventListener('change', e => { const id = e.target.dataset.plan; if (!id) return; if (e.target.checked) S.plan[id] = 1; else delete S.plan[id]; save(); renderToday(); renderHeader(); });
+$('days').addEventListener('click', e => { const a = e.target.closest('a[data-quiz],a[data-cards]'); if (!a) return; e.preventDefault(); if (a.dataset.quiz) { const [s, t] = a.dataset.quiz.split('|'); runAct({ quiz: [s, +t] }); } else runAct({ cards: a.dataset.cards }); });
+function runAct(a) {
+  if (a.quiz) { $('qSet').value = a.quiz[0]; $('qTopic').value = String(a.quiz[1] || 0); $('qOrder').value = a.quiz[0] === 'wrong' ? 'rand' : 'seq'; location.hash = 'quiz'; startQuiz(); }
+  else if (a.mock) location.hash = 'mock';
+  else if (a.cards) { $('cSet').value = a.cards; location.hash = 'cards'; startCards(); }
+  else if (a.points) location.hash = 'points';
+}
+
+/* ---------- question rendering (shared by quiz and mock) ---------- */
+function qView(q, opts) {
+  const g = q.grading;
+  let body = `<div class="stem">${q.stem}</div>`;
+  if (g.kind === 'mc' || g.kind === 'multi') {
+    body += `${g.kind === 'multi' ? `<p class="muted">정답 ${g.answer.length}개를 고르세요.</p>` : ''}<div class="opts">${g.options.map(([k, v]) => `<button class="opt" data-k="${k}" aria-pressed="false"><b>${k}.</b><span>${esc(v)}</span></button>`).join('')}</div>`;
+  } else if (g.kind === 'yn') {
+    body += `<div class="yn">${g.statements.map((s, i) => `<div class="ynrow" data-i="${i}"><span>${i + 1}. ${esc(s)}</span><span class="seg"><button data-v="1" aria-pressed="false">예</button><button data-v="0" aria-pressed="false">아니오</button></span></div>`).join('')}</div>`;
+  } else {
+    body += `<p class="muted">이 문항은 직접 답을 떠올린 뒤 정답을 보고 스스로 채점합니다.</p>`;
+  }
+  return body;
+}
+function bindAnswer(box, q, onReady) {
+  const g = q.grading; const pick = new Set(); const yn = [];
+  box.querySelectorAll('.opt').forEach(b => b.onclick = () => {
+    if (box.dataset.locked) return;
+    const k = b.dataset.k;
+    if (g.kind === 'mc') { pick.clear(); box.querySelectorAll('.opt').forEach(x => x.setAttribute('aria-pressed', 'false')); }
+    if (pick.has(k)) { pick.delete(k); b.setAttribute('aria-pressed', 'false'); } else { pick.add(k); b.setAttribute('aria-pressed', 'true'); }
+    onReady(g.kind === 'mc' ? pick.size === 1 : pick.size === g.answer.length, g.kind === 'mc');
+  });
+  box.querySelectorAll('.ynrow').forEach(r => r.querySelectorAll('button').forEach(b => b.onclick = () => {
+    if (box.dataset.locked) return;
+    r.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', 'false')); b.setAttribute('aria-pressed', 'true');
+    yn[+r.dataset.i] = b.dataset.v === '1';
+    onReady(g.statements.every((_, i) => yn[i] !== undefined), false);
+  }));
+  return {
+    grade() {
+      box.dataset.locked = 1;
+      if (g.kind === 'mc' || g.kind === 'multi') {
+        box.querySelectorAll('.opt').forEach(b => { const k = b.dataset.k; if (g.answer.includes(k)) b.classList.add('right'); else if (pick.has(k)) b.classList.add('wrong'); });
+        return pick.size === g.answer.length && g.answer.every(a => pick.has(a));
+      }
+      if (g.kind === 'yn') {
+        let ok = true;
+        box.querySelectorAll('.ynrow').forEach(r => { const i = +r.dataset.i; const good = yn[i] === g.answer[i]; ok = ok && good; r.classList.add(good ? 'right' : 'wrong'); });
+        return ok;
+      }
+      return null;
+    },
+    answered() { return g.kind === 'self' || (g.kind === 'yn' ? g.statements.every((_, i) => yn[i] !== undefined) : pick.size > 0); },
+    picked() { return g.kind === 'yn' ? yn.map(v => v ? '예' : '아니오').join(' / ') : [...pick].sort().join(', '); }
+  };
+}
+
+/* ---------- quiz ---------- */
+function topicOptions(sel, withAll = true) {
+  $(sel).innerHTML = (withAll ? '<option value="0">모든 영역</option>' : '') + Object.entries(TOP).map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join('');
+}
+['qTopic', 'cTopic', 'pTopic'].forEach(s => topicOptions(s));
+function quizPool() {
+  const set = $('qSet').value, t = +$('qTopic').value;
+  let p = Q.filter(q => !t || q.topic === t);
+  if (set === 'wrong') p = p.filter(q => isWrong(q.id));
+  else if (set === 'new') p = p.filter(q => !qs(q.id));
+  else if (set === 'M') p = p.filter(q => q.id.startsWith('M'));
+  else if (set === 'Q') p = p.filter(q => q.id.startsWith('Q'));
+  return p;
+}
+function updateQCount() {
+  if (!updateQCount.init) { updateQCount.init = 1; if (!Q.some(q => isWrong(q.id))) $('qSet').value = 'new'; } const n = quizPool().length; $('qCount').textContent = n ? `${n}문항` : ($('qSet').value === 'wrong' ? '틀린 문제가 없습니다.' : '해당하는 문제가 없습니다.'); $('qStart').disabled = !n; }
+['qSet', 'qTopic'].forEach(s => $(s).addEventListener('change', updateQCount));
+
+let QZ = null;
+function startQuiz() {
+  let p = quizPool().map(q => q.id);
+  if (!p.length) { updateQCount(); return; }
+  if ($('qOrder').value === 'rand') shuffle(p);
+  QZ = { queue: p, total: p.length, done: 0, right: 0, retry: {} };
+  $('quizSetup').hidden = true; $('quizRun').hidden = false;
+  showQ();
+}
+function showQ() {
+  const run = $('quizRun');
+  if (!QZ.queue.length) {
+    run.innerHTML = `<h2>끝!</h2><p>${QZ.total}문항 중 처음에 맞힌 문제 ${QZ.right}개. 틀렸던 문제는 다시 풀어서 고쳤습니다.</p><div class="row"><button class="btn" id="qAgain">다른 범위 풀기</button><a class="btn alt" href="#today" style="text-decoration:none">오늘 할 일로</a></div>`;
+    $('qAgain').onclick = () => { QZ = null; run.hidden = true; $('quizSetup').hidden = false; updateQCount(); };
+    renderHeader(); return;
+  }
+  const id = QZ.queue[0], q = QI[id], isRe = QZ.retry[id];
+  const s = qs(id);
+  run.innerHTML = `<div class="qhead"><span><b>${esc(q.title)}</b> <span class="pill">${esc(TOP[q.topic])}</span> ${q.type ? `<span class="pill">${esc(q.type)}</span>` : ''} ${isRe ? '<span class="pill bad">다시 풀기</span>' : s?.st === 'bad' ? '<span class="pill bad">지난번 틀림</span>' : ''}</span><span class="muted">${QZ.done}/${QZ.total} 완료 · 남은 ${QZ.queue.length}</span></div>
+  <div class="prog"><i style="width:${QZ.done / QZ.total * 100}%"></i></div>
+  <div class="qbox" id="qb">${qView(q)}<div id="qfoot" class="row" style="margin-top:10px"><button class="btn" id="qCheck" ${q.grading.kind === 'self' ? '' : 'disabled'}>${q.grading.kind === 'self' ? '정답 보기' : '채점'}</button><button class="btn alt" id="qQuit">그만하기</button></div><div id="qres"></div></div>`;
+  const box = $('qb');
+  const A = bindAnswer(box, q, (ready, auto) => { $('qCheck').disabled = !ready; if (auto) check(); });
+  const check = () => {
+    const ok = A.grade();
+    $('qfoot').hidden = true;
+    const res = $('qres');
+    if (ok === null) {
+      res.innerHTML = `<div class="verdict">정답: ${esc(q.answerText)}</div><div class="row"><button class="btn" data-self="1">맞혔다</button><button class="btn hot" data-self="0">틀렸다</button></div><div class="explain">${q.explain}</div>`;
+      res.querySelectorAll('[data-self]').forEach(b => b.onclick = () => finish(b.dataset.self === '1'));
+    } else {
+      res.innerHTML = `<div class="verdict ${ok ? 'ok' : 'no'}">${ok ? '✓ 맞았습니다' : '✗ 틀렸습니다'} · 정답 ${esc(q.answerText)}</div><div class="row"><button class="btn" id="qNext">다음 문제</button></div><div class="explain">${q.explain}</div>`;
+      $('qNext').onclick = () => finish(ok, true);
+      $('qNext').focus({ preventScroll: true });
+    }
+  };
+  const finish = (ok) => {
+    mark(id, ok);
+    QZ.queue.shift();
+    if (!QZ.retry[id] && ok) QZ.right++;
+    if (!ok) { QZ.retry[id] = 1; QZ.queue.splice(Math.min(4, QZ.queue.length), 0, id); }
+    else QZ.done++;
+    showQ(); window.scrollTo({ top: $('v-quiz').offsetTop - 10 });
+  };
+  $('qCheck').onclick = check;
+  $('qQuit').onclick = () => { QZ = null; run.hidden = true; $('quizSetup').hidden = false; updateQCount(); renderHeader(); };
+}
+
+/* ---------- mock exam ---------- */
+const MOCK_N = 45, MOCK_MIN = 45;
+function buildMock() {
+  // weight by pool size per topic, prefer questions that are new or wrong
+  const byT = {}; Q.forEach(q => (byT[q.topic] ||= []).push(q));
+  const tot = Q.length; const pick = [];
+  const quota = Object.fromEntries(Object.entries(byT).map(([t, a]) => [t, Math.max(3, Math.round(a.length / tot * MOCK_N))]));
+  let sum = Object.values(quota).reduce((a, b) => a + b, 0);
+  while (sum > MOCK_N) { const t = Object.keys(quota).sort((a, b) => quota[b] - quota[a])[0]; quota[t]--; sum--; }
+  while (sum < MOCK_N) { quota[2]++; sum++; }
+  const score = q => { const s = qs(q.id); return !s ? 1 : s.st === 'bad' ? 0 : s.st === 'fix' ? 2 : 3 + s.k; };
+  for (const [t, a] of Object.entries(byT)) {
+    const sorted = shuffle([...a]).sort((x, y) => score(x) - score(y));
+    pick.push(...sorted.slice(0, quota[t]));
+  }
+  return shuffle(pick).map(q => q.id);
+}
+let MK = null, mkTick = null;
+function startMock() {
+  MK = { ids: buildMock(), i: 0, ans: {}, end: Date.now() + MOCK_MIN * 60e3 };
+  $('mockSetup').hidden = true; $('mockRun').hidden = false;
+  clearInterval(mkTick); mkTick = setInterval(tickMock, 1000);
+  showMock();
+}
+function tickMock() {
+  if (!MK) return;
+  const left = Math.max(0, MK.end - Date.now());
+  const el = $('mkTimer');
+  if (el) { el.textContent = `${Math.floor(left / 60e3)}:${String(Math.floor(left / 1e3) % 60).padStart(2, '0')}`; el.classList.toggle('low', left < 5 * 60e3); }
+  if (!left) submitMock();
+}
+function showMock() {
+  const id = MK.ids[MK.i], q = QI[id];
+  $('mockRun').innerHTML = `<div class="qhead"><b>${MK.i + 1} / ${MK.ids.length}</b><span class="timer" id="mkTimer"></span></div><div class="prog"><i style="width:${(MK.i) / MK.ids.length * 100}%"></i></div>
+  <div class="qbox" id="mb">${qView(q)}${q.grading.kind === 'self' ? `<div class="row"><button class="btn alt" data-sg="1">아는 문제(맞힘으로 기록)</button><button class="btn alt" data-sg="0">모르는 문제</button></div>` : ''}</div>
+  <div class="row" style="margin-top:12px;justify-content:space-between"><button class="btn alt" id="mPrev" ${MK.i ? '' : 'disabled'}>이전</button><span class="row"><button class="btn alt" id="mEnd">제출</button><button class="btn" id="mNext">${MK.i === MK.ids.length - 1 ? '마지막 · 제출' : '다음'}</button></span></div>`;
+  tickMock();
+  const box = $('mb');
+  const A = bindAnswer(box, q, () => { MK.ans[id] = A; });
+  box.querySelectorAll('[data-sg]').forEach(b => b.onclick = () => { MK.ans[id] = { self: b.dataset.sg === '1', answered: () => true }; box.querySelectorAll('[data-sg]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+  // restore previous choice
+  const prev = MK.sel?.[id];
+  if (prev) prev.forEach(sel => box.querySelector(sel)?.click());
+  MK.cur = { id, box };
+  $('mPrev').onclick = () => { remember(); MK.i--; showMock(); };
+  $('mNext').onclick = () => { remember(); if (MK.i === MK.ids.length - 1) askSubmit(); else { MK.i++; showMock(); } };
+  $('mEnd').onclick = () => { remember(); askSubmit(); };
+}
+function remember() {
+  const { id, box } = MK.cur; MK.sel ||= {};
+  const s = [];
+  box.querySelectorAll('.opt[aria-pressed=true]').forEach(b => s.push(`.opt[data-k="${b.dataset.k}"]`));
+  box.querySelectorAll('.ynrow').forEach(r => { const b = r.querySelector('button[aria-pressed=true]'); if (b) s.push(`.ynrow[data-i="${r.dataset.i}"] button[data-v="${b.dataset.v}"]`); });
+  MK.sel[id] = s;
+}
+function askSubmit() {
+  const un = MK.ids.filter(id => !(MK.sel?.[id]?.length) && !(MK.ans[id]?.self !== undefined)).length;
+  const foot = document.createElement('div');
+  foot.className = 'row'; foot.style.marginTop = '12px';
+  foot.innerHTML = `<span>${un ? `안 푼 문제 ${un}개가 있습니다. ` : ''}제출할까요?</span><button class="btn hot" id="mYes">제출</button><button class="btn alt" id="mNo">계속 풀기</button>`;
+  $('mockRun').appendChild(foot);
+  $('mYes').onclick = submitMock; $('mNo').onclick = () => foot.remove();
+}
+function submitMock() {
+  if (!MK) return;
+  clearInterval(mkTick);
+  // grade by replaying selections into hidden boxes
+  const res = MK.ids.map(id => {
+    const q = QI[id]; const sel = MK.sel?.[id] || [];
+    let ok;
+    if (q.grading.kind === 'self') ok = MK.ans[id]?.self === true;
+    else {
+      const box = document.createElement('div'); box.innerHTML = qView(q);
+      const A = bindAnswer(box, q, () => {});
+      sel.forEach(s => box.querySelector(s)?.click());
+      ok = A.answered() ? A.grade() : false;
+    }
+    return { id, ok, picked: sel.length };
+  });
+  res.forEach(r => mark(r.id, r.ok));
+  const right = res.filter(r => r.ok).length;
+  const pct = Math.round(right / res.length * 100);
+  const byT = {};
+  res.forEach(r => { const t = QI[r.id].topic; byT[t] ||= [0, 0]; byT[t][1]++; if (r.ok) byT[t][0]++; });
+  S.mocks.push({ t: Date.now(), pct, right, n: res.length, mins: Math.round((MOCK_MIN * 60e3 - Math.max(0, MK.end - Date.now())) / 60e3) });
+  save();
+  const pass = pct >= 70;
+  $('mockRun').innerHTML = `<h2>${pct}% · ${right}/${res.length} <span style="color:${pct >= 85 ? 'var(--ok)' : pass ? 'var(--warn)' : 'var(--bad)'}">${pct >= 85 ? '여유 있게 합격선' : pass ? '합격선은 넘었지만 아슬아슬' : '합격선(70%) 미만'}</span></h2>
+  <p class="muted">환산 점수 약 ${pct * 10}점 / 1000점 (합격 700점)</p>
+  <h3>영역별</h3><div class="topics">${Object.entries(byT).map(([t, [a, b]]) => `<div class="tp"><span>${esc(TOP[t])}</span><span class="bar"><i class="${a / b >= .85 ? 'c-ok' : a / b >= .7 ? 'c-warn' : 'c-bad'}" style="width:${a / b * 100}%"></i></span><span class="r">${a}/${b}</span></div>`).join('')}</div>
+  <h3>틀린 문제 ${res.length - right}개</h3>
+  <div class="row"><button class="btn" id="mWrong" ${right === res.length ? 'disabled' : ''}>틀린 문제 바로 다시 풀기</button><button class="btn alt" id="mBack">모의고사 목록</button></div>
+  <div id="mReview"></div>`;
+  $('mReview').innerHTML = res.filter(r => !r.ok).map(r => { const q = QI[r.id]; return `<details class="qbox" style="margin-top:10px"><summary><b>${esc(q.title)}</b> — 정답: ${esc(q.answerText)}</summary><div class="stem">${q.stem}</div><div class="explain">${q.explain}</div></details>`; }).join('');
+  $('mWrong').onclick = () => { const ids = res.filter(r => !r.ok).map(r => r.id); QZ = { queue: ids, total: ids.length, done: 0, right: 0, retry: {} }; location.hash = 'quiz'; $('quizSetup').hidden = true; $('quizRun').hidden = false; showQ(); };
+  $('mBack').onclick = () => { MK = null; $('mockRun').hidden = true; $('mockSetup').hidden = false; renderMocks(); };
+  MK = null; renderHeader();
+  window.scrollTo({ top: 0 });
+}
+function renderMocks() {
+  $('mocks').innerHTML = S.mocks.length ? S.mocks.slice(-10).map(m => { const d = new Date(m.t); return `<div class="mk"><span>${kday(d)} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}</span><span class="bar" role="img" aria-label="${m.pct}%"><i class="${m.pct >= 85 ? 'c-ok' : m.pct >= 70 ? 'c-warn' : 'c-bad'}" style="width:${m.pct}%"></i><s style="left:70%"></s></span><b>${m.pct}%</b></div>`; }).join('') + '<p class="muted">세로선 = 합격선 70%</p>' : '<p class="muted">아직 본 모의고사가 없습니다.</p>';
+}
+$('mStart').onclick = startMock;
+
+/* ---------- flashcards ---------- */
+let CR = null;
+const cs = id => S.c[id];
+function cardPool() {
+  const set = $('cSet').value, t = +$('cTopic').value;
+  let p = CARDS.filter(c => !t || c.topic === t);
+  if (set === 'hot') p = p.filter(c => c.hot);
+  if (set === 'miss') p = p.filter(c => cs(c.id) === 0);
+  return p;
+}
+function updateCCount() { const n = cardPool().length; const k = CARDS.filter(c => cs(c.id) === 1).length; $('cCount').textContent = `${n}장 · 전체 ${CARDS.length}장 중 아는 카드 ${k}장`; $('cStart').disabled = !n; }
+['cSet', 'cTopic'].forEach(s => $(s).addEventListener('change', updateCCount));
+function startCards() { const p = shuffle(cardPool()); if (!p.length) { updateCCount(); return; } CR = { list: p, i: 0, flip: false }; showCard(); }
+function showCard() {
+  const run = $('cardRun');
+  if (CR.i >= CR.list.length) { run.innerHTML = `<p><b>한 바퀴 끝.</b> 모르는 카드는 '모르는 카드만'으로 다시 돌리세요.</p>`; updateCCount(); return; }
+  const c = CR.list[CR.i], d2t = $('cDir').value === 'd2t';
+  const front = d2t ? c.def : c.term, back = d2t ? c.term : c.def;
+  run.innerHTML = `<p class="muted">${CR.i + 1} / ${CR.list.length} · ${esc(c.unit)}</p><div class="card" id="card"><div><div>${esc(front)}</div>${CR.flip ? `<div class="back"><b style="color:var(--ink)">${esc(back)}</b></div>` : ''}</div></div>
+  <div class="row" style="margin-top:12px;justify-content:center">${CR.flip ? `<button class="btn hot" data-k="0">몰랐다</button><button class="btn" data-k="1">알았다</button>` : `<button class="btn" id="flip">뒤집기</button>`}</div>`;
+  if (!CR.flip) { $('flip').onclick = () => { CR.flip = true; showCard(); }; $('card').onclick = () => { CR.flip = true; showCard(); }; }
+  run.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { S.c[c.id] = +b.dataset.k; save(); CR.i++; CR.flip = false; showCard(); });
+}
+$('cStart').onclick = startCards;
+$('cDir').addEventListener('change', () => CR && showCard());
+
+/* ---------- points ---------- */
+function renderPoints() {
+  const hot = $('pSet').value === 'hot', t = +$('pTopic').value;
+  const p = PTS.filter(x => (!hot || x.hot) && (!t || x.topic === t));
+  $('pts').innerHTML = p.map(x => `<li class="${x.hot ? 'hot' : ''}">${esc(x.text)}<small>${esc(x.unit)}</small></li>`).join('') || '<li>해당 항목이 없습니다.</li>';
+}
+['pSet', 'pTopic'].forEach(s => $(s).addEventListener('change', renderPoints));
+
+/* ---------- stats & settings ---------- */
+function renderStats() {
+  const r = readiness();
+  const best = S.mocks.length ? Math.max(...S.mocks.map(m => m.pct)) + '%' : '–';
+  const known = CARDS.filter(c => cs(c.id) === 1).length;
+  $('tiles').innerHTML = [
+    ['푼 문제', `${r.tried}/${Q.length}`], ['최근 정답률', r.tried ? Math.round(r.acc * 100) + '%' : '–'], ['남은 오답', r.wrong],
+    ['모의고사 최고', best], ['아는 용어', `${known}/${CARDS.length}`], ['합격 준비도', r.pct + '%']
+  ].map(([a, b]) => `<div class="tile"><span class="muted">${a}</span><b>${b}</b></div>`).join('');
+  $('examDate').value = S.exam; $('examTime').value = S.time;
+}
+$('saveDate').onclick = () => { if ($('examDate').value) { S.exam = $('examDate').value; S.time = $('examTime').value; save(); renderAll(); toast('시험일을 저장했습니다'); } };
+$('copyBk').onclick = async () => { try { await navigator.clipboard.writeText(JSON.stringify(S)); toast('진도를 복사했습니다. 메모장 등에 붙여 두세요'); } catch (e) { $('impBox').hidden = false; $('impText').value = JSON.stringify(S); $('impText').select(); toast('복사가 막혀 있어 아래 칸에 띄웠습니다'); } };
+$('showImp').onclick = () => { $('impBox').hidden = !$('impBox').hidden; };
+$('doImp').onclick = () => { try { const o = JSON.parse($('impText').value); if (!o || typeof o.q !== 'object') throw 0; S = Object.assign(blank(), o); save(); renderAll(); toast('복원했습니다'); $('impBox').hidden = true; } catch (e) { toast('올바른 백업 내용이 아닙니다'); } };
+$('resetBtn').onclick = () => { $('resetAsk').hidden = false; };
+$('resetNo').onclick = () => { $('resetAsk').hidden = true; };
+$('resetYes').onclick = () => { const ex = S.exam, tm = S.time; S = blank(); S.exam = ex; S.time = tm; save(); $('resetAsk').hidden = true; renderAll(); toast('초기화했습니다'); };
+let tt; function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2600); }
+
+/* ---------- routing ---------- */
+const VIEWS = ['today', 'quiz', 'mock', 'cards', 'points', 'stats'];
+function route() {
+  const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'today';
+  VIEWS.forEach(x => $('v-' + x).hidden = x !== v);
+  document.querySelectorAll('#nav a').forEach(a => { if (a.getAttribute('href') === '#' + v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  if (v === 'today') renderToday();
+  if (v === 'quiz' && !QZ) updateQCount();
+  if (v === 'mock' && !MK) renderMocks();
+  if (v === 'cards') updateCCount();
+  if (v === 'points') renderPoints();
+  if (v === 'stats') renderStats();
+}
+addEventListener('hashchange', route);
+addEventListener('beforeunload', e => { if (MK) { e.preventDefault(); } });
+$('qStart').onclick = startQuiz;
+function renderAll() { renderHeader(); route(); }
+renderAll();
+}
+</script>
+</body>
+</html>
