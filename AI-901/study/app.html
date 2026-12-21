@@ -175,6 +175,7 @@ select,input[type=date],input[type=text],textarea{font:inherit;font-size:16px;pa
         <button class="btn" id="qStart">시작</button>
       </div>
       <p class="muted" id="qCount"></p>
+      <div id="qResume"></div>
     </div>
     <div id="quizRun" hidden></div>
   </section>
@@ -245,7 +246,7 @@ const KEY = 'ai901.progress.v1';
 const DEFAULT_EXAM = '2026-12-22';
 
 /* ---------- state ---------- */
-const blank = () => ({ v: 1, updated: 0, exam: DEFAULT_EXAM, time: '16:30', q: {}, c: {}, plan: {}, mocks: [] });
+const blank = () => ({ v: 1, updated: 0, exam: DEFAULT_EXAM, time: '16:30', q: {}, c: {}, plan: {}, mocks: [], run: { quiz: null, mock: null }, runT: 0 });
 let S = blank();
 try { const raw = localStorage.getItem(KEY); if (raw) S = Object.assign(blank(), JSON.parse(raw)); } catch (e) {}
 
@@ -254,6 +255,35 @@ function save() {
   S.updated = Date.now();
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
   clearTimeout(saveTimer); saveTimer = setTimeout(pushRemote, 1200);
+}
+// merge two saved states question by question, so two devices never wipe each other
+function merge(a, b) {
+  const [n, o] = (a.updated || 0) >= (b.updated || 0) ? [a, b] : [b, a];
+  const m = Object.assign(blank(), JSON.parse(JSON.stringify(n)));
+  for (const [id, r] of Object.entries(o.q || {})) if (!m.q[id] || (r.t || 0) > (m.q[id].t || 0)) m.q[id] = r;
+  for (const [id, v] of Object.entries(o.c || {})) if (!(id in m.c)) m.c[id] = v;
+  for (const id of Object.keys(o.plan || {})) m.plan[id] = 1;
+  const seen = new Set(m.mocks.map(x => x.t));
+  (o.mocks || []).forEach(x => { if (!seen.has(x.t)) m.mocks.push(x); });
+  m.mocks.sort((x, y) => x.t - y.t);
+  if ((o.runT || 0) > (m.runT || 0)) { m.run = o.run || { quiz: null, mock: null }; m.runT = o.runT; }
+  m.run ||= { quiz: null, mock: null };
+  return m;
+}
+async function pullRemote() {
+  if (!docRef) return;
+  try {
+    const snap = await docRef.get();
+    if (snap.exists) {
+      const r = JSON.parse(JSON.stringify(snap.data()));
+      const m = merge(S, r);
+      const changedLocal = JSON.stringify(m) !== JSON.stringify(S);
+      S = m;
+      try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+      if (JSON.stringify(m) !== JSON.stringify(Object.assign(blank(), r))) pushRemote();
+      if (changedLocal) { hydrate(); renderAll(); }
+    } else if (!snap.metadata?.fromCache && S.updated) pushRemote();
+  } catch (e) {}
 }
 async function pushRemote() {
   if (!docRef) return;
@@ -271,15 +301,17 @@ async function pushRemote() {
     const id = await u.id();
     if (!id) return;
     db = d; docRef = db.doc('data/users/' + id + '/progress');
-    const snap = await docRef.get();
-    if (snap.exists) {
-      const r = snap.data();
-      if ((r.updated || 0) > (S.updated || 0)) { S = Object.assign(blank(), JSON.parse(JSON.stringify(r))); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} renderAll(); }
-      else if ((S.updated || 0) > (r.updated || 0)) pushRemote();
-    } else if (!snap.metadata?.fromCache && S.updated) pushRemote();
+    await pullRemote();
     $('syncInfo').textContent = '내 계정에 저장됩니다. 휴대폰과 PC에서 같은 진도가 이어집니다.';
   } catch (e) {}
 })();
+
+// save right away when the page is hidden or closed; fetch the other device's progress when it comes back
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') { clearTimeout(saveTimer); pushRemote(); }
+  else pullRemote();
+});
+addEventListener('pagehide', () => { clearTimeout(saveTimer); pushRemote(); });
 
 /* ---------- question status ---------- */
 // st: undefined=new, 'bad'=last wrong, 'fix'=right once after wrong, 'ok'=mastered
@@ -396,13 +428,30 @@ function actLink(it) {
   if (a.points) return `<a href="#points">핵심 정리로 →</a>`;
   return '';
 }
+function renderResume() {
+  const r = S.run?.quiz;
+  $('qResume').innerHTML = !QZ && r?.queue?.length ? `<div class="next" style="margin-top:12px"><div><h3>풀던 문제가 있습니다</h3><p>${r.done}/${r.total} 완료 · 남은 ${r.queue.length}문항</p></div><div class="row"><button class="btn" id="qCont">이어서 풀기</button><button class="btn alt" id="qDrop">버리기</button></div></div>` : '';
+  if ($('qCont')) {
+    $('qCont').onclick = () => { location.hash = 'quiz'; hydrate(); };
+    $('qDrop').onclick = () => { S.run.quiz = null; S.runT = Date.now(); save(); renderResume(); };
+  }
+}
 function renderToday() {
   const today = ymd(new Date());
   const nx = nextAction();
+  const rq = S.run?.quiz, rm = S.run?.mock;
+  if (rm?.ids?.length && Date.now() < rm.end) {
+    $('next').innerHTML = `<div><p class="muted" style="color:#2b3d36">진행 중인 모의고사</p><h3>${rm.i + 1}/${rm.ids.length}번까지 · ${Math.ceil((rm.end - Date.now()) / 60e3)}분 남음</h3></div><a class="btn" href="#mock" style="text-decoration:none">이어서 보기</a>`;
+  } else if (rq?.queue?.length) {
+    $('next').innerHTML = `<div><p class="muted" style="color:#2b3d36">풀던 문제</p><h3>${rq.done}/${rq.total} 완료 · 남은 ${rq.queue.length}문항</h3></div><button class="btn" id="goNext">이어서 풀기</button>`;
+    $('goNext').onclick = () => { location.hash = 'quiz'; hydrate(); };
+  }
+ if (!(rm?.ids?.length && Date.now() < rm.end) && !rq?.queue?.length) {
   $('next').innerHTML = nx
     ? `<div><p class="muted" style="color:#2b3d36">지금 할 일 · ${kday(nx.day.d)}</p><h3>${esc(nx.it.text)}</h3></div>${nx.it.act ? `<button class="btn" id="goNext">시작하기</button>` : `<button class="btn" id="goNext">완료로 표시</button>`}`
     : `<div><h3>계획을 모두 마쳤습니다</h3><p>틀린 문제와 모의고사로 감을 유지하세요.</p></div><a class="btn" href="#mock" style="text-decoration:none">모의고사</a>`;
   if (nx) $('goNext').onclick = () => { if (!nx.it.act) { S.plan[nx.it.id] = 1; save(); renderAll(); } else runAct(nx.it.act); };
+ }
   $('topics').innerHTML = topicRows();
   $('days').innerHTML = plan().map(day => {
     const isT = ymd(day.d) === today;
@@ -485,11 +534,32 @@ function updateQCount() {
 ['qSet', 'qTopic'].forEach(s => $(s).addEventListener('change', updateQCount));
 
 let QZ = null;
+function saveRun() {
+  S.run = {
+    quiz: QZ ? { queue: QZ.queue, total: QZ.total, done: QZ.done, right: QZ.right, retry: QZ.retry } : null,
+    mock: MK ? { ids: MK.ids, i: MK.i, sel: MK.sel || {}, selfA: MK.selfA || {}, end: MK.end } : null,
+  };
+  S.runT = Date.now(); save();
+}
+function hydrate() {
+  const r = S.run || {};
+  if (!QZ && r.quiz?.queue?.length) {
+    QZ = JSON.parse(JSON.stringify(r.quiz)); QZ.queue = QZ.queue.filter(id => QI[id]);
+    if (QZ.queue.length) { $('quizSetup').hidden = true; $('quizRun').hidden = false; showQ(); } else QZ = null;
+  }
+  if (!MK && r.mock?.ids?.length) {
+    MK = JSON.parse(JSON.stringify(r.mock)); MK.ids = MK.ids.filter(id => QI[id]);
+    if (Date.now() >= MK.end) { MK.timeUp = true; $('mockSetup').hidden = true; $('mockRun').hidden = false; submitMock(); }
+    else { $('mockSetup').hidden = true; $('mockRun').hidden = false; clearInterval(mkTick); mkTick = setInterval(tickMock, 1000); showMock(); }
+  }
+}
+function stopQuiz() { QZ = null; saveRun(); $('quizRun').hidden = true; $('quizSetup').hidden = false; updateQCount(); renderHeader(); }
 function startQuiz() {
   let p = quizPool().map(q => q.id);
   if (!p.length) { updateQCount(); return; }
   if ($('qOrder').value === 'rand') shuffle(p);
   QZ = { queue: p, total: p.length, done: 0, right: 0, retry: {} };
+  saveRun();
   $('quizSetup').hidden = true; $('quizRun').hidden = false;
   showQ();
 }
@@ -497,8 +567,8 @@ function showQ() {
   const run = $('quizRun');
   if (!QZ.queue.length) {
     run.innerHTML = `<h2>끝!</h2><p>${QZ.total}문항 중 처음에 맞힌 문제 ${QZ.right}개. 틀렸던 문제는 다시 풀어서 고쳤습니다.</p><div class="row"><button class="btn" id="qAgain">다른 범위 풀기</button><a class="btn alt" href="#today" style="text-decoration:none">오늘 할 일로</a></div>`;
-    $('qAgain').onclick = () => { QZ = null; run.hidden = true; $('quizSetup').hidden = false; updateQCount(); };
-    renderHeader(); return;
+    $('qAgain').onclick = stopQuiz;
+    QZ = null; saveRun(); renderHeader(); return;
   }
   const id = QZ.queue[0], q = QI[id], isRe = QZ.retry[id];
   const s = qs(id);
@@ -526,10 +596,12 @@ function showQ() {
     if (!QZ.retry[id] && ok) QZ.right++;
     if (!ok) { QZ.retry[id] = 1; QZ.queue.splice(Math.min(4, QZ.queue.length), 0, id); }
     else QZ.done++;
+    saveRun();
     showQ(); window.scrollTo({ top: $('v-quiz').offsetTop - 10 });
   };
   $('qCheck').onclick = check;
-  $('qQuit').onclick = () => { QZ = null; run.hidden = true; $('quizSetup').hidden = false; updateQCount(); renderHeader(); };
+  $('qQuit').textContent = '잠시 멈춤'; $('qQuit').title = '진도는 저장되고, 다음에 이어서 풉니다';
+  $('qQuit').onclick = () => { const keep = QZ; QZ = null; $('quizRun').hidden = true; $('quizSetup').hidden = false; updateQCount(); renderHeader(); QZ = null; S.run.quiz = keep; S.runT = Date.now(); save(); renderResume(); };
 }
 
 /* ---------- mock exam ---------- */
@@ -551,7 +623,8 @@ function buildMock() {
 }
 let MK = null, mkTick = null;
 function startMock() {
-  MK = { ids: buildMock(), i: 0, ans: {}, end: Date.now() + MOCK_MIN * 60e3 };
+  MK = { ids: buildMock(), i: 0, sel: {}, selfA: {}, end: Date.now() + MOCK_MIN * 60e3 };
+  saveRun();
   $('mockSetup').hidden = true; $('mockRun').hidden = false;
   clearInterval(mkTick); mkTick = setInterval(tickMock, 1000);
   showMock();
@@ -570,14 +643,16 @@ function showMock() {
   <div class="row" style="margin-top:12px;justify-content:space-between"><button class="btn alt" id="mPrev" ${MK.i ? '' : 'disabled'}>이전</button><span class="row"><button class="btn alt" id="mEnd">제출</button><button class="btn" id="mNext">${MK.i === MK.ids.length - 1 ? '마지막 · 제출' : '다음'}</button></span></div>`;
   tickMock();
   const box = $('mb');
-  const A = bindAnswer(box, q, () => { MK.ans[id] = A; });
-  box.querySelectorAll('[data-sg]').forEach(b => b.onclick = () => { MK.ans[id] = { self: b.dataset.sg === '1', answered: () => true }; box.querySelectorAll('[data-sg]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+  MK.cur = { id, box }; MK.sel ||= {}; MK.selfA ||= {};
+  let restoring = true;
+  bindAnswer(box, q, () => { if (!restoring) { remember(); saveRun(); } });
+  box.querySelectorAll('[data-sg]').forEach(b => b.onclick = () => { MK.selfA[id] = b.dataset.sg === '1'; box.querySelectorAll('[data-sg]').forEach(x => x.setAttribute('aria-pressed', x === b)); if (!restoring) saveRun(); });
   // restore previous choice
-  const prev = MK.sel?.[id];
-  if (prev) prev.forEach(sel => box.querySelector(sel)?.click());
-  MK.cur = { id, box };
-  $('mPrev').onclick = () => { remember(); MK.i--; showMock(); };
-  $('mNext').onclick = () => { remember(); if (MK.i === MK.ids.length - 1) askSubmit(); else { MK.i++; showMock(); } };
+  (MK.sel[id] || []).forEach(sel => box.querySelector(sel)?.click());
+  if (id in MK.selfA) box.querySelector(`[data-sg="${MK.selfA[id] ? 1 : 0}"]`)?.click();
+  restoring = false;
+  $('mPrev').onclick = () => { remember(); MK.i--; saveRun(); showMock(); };
+  $('mNext').onclick = () => { remember(); if (MK.i === MK.ids.length - 1) askSubmit(); else { MK.i++; saveRun(); showMock(); } };
   $('mEnd').onclick = () => { remember(); askSubmit(); };
 }
 function remember() {
@@ -588,7 +663,7 @@ function remember() {
   MK.sel[id] = s;
 }
 function askSubmit() {
-  const un = MK.ids.filter(id => !(MK.sel?.[id]?.length) && !(MK.ans[id]?.self !== undefined)).length;
+  const un = MK.ids.filter(id => !(MK.sel?.[id]?.length) && !(id in (MK.selfA || {}))).length;
   const foot = document.createElement('div');
   foot.className = 'row'; foot.style.marginTop = '12px';
   foot.innerHTML = `<span>${un ? `안 푼 문제 ${un}개가 있습니다. ` : ''}제출할까요?</span><button class="btn hot" id="mYes">제출</button><button class="btn alt" id="mNo">계속 풀기</button>`;
@@ -602,7 +677,7 @@ function submitMock() {
   const res = MK.ids.map(id => {
     const q = QI[id]; const sel = MK.sel?.[id] || [];
     let ok;
-    if (q.grading.kind === 'self') ok = MK.ans[id]?.self === true;
+    if (q.grading.kind === 'self') ok = MK.selfA?.[id] === true;
     else {
       const box = document.createElement('div'); box.innerHTML = qView(q);
       const A = bindAnswer(box, q, () => {});
@@ -619,16 +694,17 @@ function submitMock() {
   S.mocks.push({ t: Date.now(), pct, right, n: res.length, mins: Math.round((MOCK_MIN * 60e3 - Math.max(0, MK.end - Date.now())) / 60e3) });
   save();
   const pass = pct >= 70;
-  $('mockRun').innerHTML = `<h2>${pct}% · ${right}/${res.length} <span style="color:${pct >= 85 ? 'var(--ok)' : pass ? 'var(--warn)' : 'var(--bad)'}">${pct >= 85 ? '여유 있게 합격선' : pass ? '합격선은 넘었지만 아슬아슬' : '합격선(70%) 미만'}</span></h2>
+  const timeUp = MK.timeUp;
+  $('mockRun').innerHTML = `${timeUp ? '<p class="pill bad">시간이 끝나 저장된 답안으로 자동 채점했습니다</p>' : ''}<h2>${pct}% · ${right}/${res.length} <span style="color:${pct >= 85 ? 'var(--ok)' : pass ? 'var(--warn)' : 'var(--bad)'}">${pct >= 85 ? '여유 있게 합격선' : pass ? '합격선은 넘었지만 아슬아슬' : '합격선(70%) 미만'}</span></h2>
   <p class="muted">환산 점수 약 ${pct * 10}점 / 1000점 (합격 700점)</p>
   <h3>영역별</h3><div class="topics">${Object.entries(byT).map(([t, [a, b]]) => `<div class="tp"><span>${esc(TOP[t])}</span><span class="bar"><i class="${a / b >= .85 ? 'c-ok' : a / b >= .7 ? 'c-warn' : 'c-bad'}" style="width:${a / b * 100}%"></i></span><span class="r">${a}/${b}</span></div>`).join('')}</div>
   <h3>틀린 문제 ${res.length - right}개</h3>
   <div class="row"><button class="btn" id="mWrong" ${right === res.length ? 'disabled' : ''}>틀린 문제 바로 다시 풀기</button><button class="btn alt" id="mBack">모의고사 목록</button></div>
   <div id="mReview"></div>`;
   $('mReview').innerHTML = res.filter(r => !r.ok).map(r => { const q = QI[r.id]; return `<details class="qbox" style="margin-top:10px"><summary><b>${esc(q.title)}</b> — 정답: ${esc(q.answerText)}</summary><div class="stem">${q.stem}</div><div class="explain">${q.explain}</div></details>`; }).join('');
-  $('mWrong').onclick = () => { const ids = res.filter(r => !r.ok).map(r => r.id); QZ = { queue: ids, total: ids.length, done: 0, right: 0, retry: {} }; location.hash = 'quiz'; $('quizSetup').hidden = true; $('quizRun').hidden = false; showQ(); };
+  $('mWrong').onclick = () => { const ids = res.filter(r => !r.ok).map(r => r.id); QZ = { queue: ids, total: ids.length, done: 0, right: 0, retry: {} }; saveRun(); location.hash = 'quiz'; $('quizSetup').hidden = true; $('quizRun').hidden = false; showQ(); };
   $('mBack').onclick = () => { MK = null; $('mockRun').hidden = true; $('mockSetup').hidden = false; renderMocks(); };
-  MK = null; renderHeader();
+  MK = null; saveRun(); renderHeader();
   window.scrollTo({ top: 0 });
 }
 function renderMocks() {
@@ -697,17 +773,18 @@ function route() {
   VIEWS.forEach(x => $('v-' + x).hidden = x !== v);
   document.querySelectorAll('#nav a').forEach(a => { if (a.getAttribute('href') === '#' + v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   if (v === 'today') renderToday();
-  if (v === 'quiz' && !QZ) updateQCount();
+  if (v === 'quiz' && !QZ) { updateQCount(); renderResume(); }
   if (v === 'mock' && !MK) renderMocks();
   if (v === 'cards') updateCCount();
   if (v === 'points') renderPoints();
   if (v === 'stats') renderStats();
 }
 addEventListener('hashchange', route);
-addEventListener('beforeunload', e => { if (MK) { e.preventDefault(); } });
+
 $('qStart').onclick = startQuiz;
 function renderAll() { renderHeader(); route(); }
 renderAll();
+if (S.run?.mock?.ids?.length) hydrate();
 }
 </script>
 </body>
