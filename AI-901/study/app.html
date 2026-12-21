@@ -91,7 +91,9 @@ select,input[type=date],input[type=text],textarea{font:inherit;font-size:16px;pa
 .ynrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--card)}
 .ynrow.right{border:2px solid var(--ok)}.ynrow.wrong{border:2px solid var(--bad)}
 .seg{display:flex;gap:4px}
-.seg button{min-width:64px;min-height:44px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px}
+.olist{list-style:none;padding:0;margin:12px 0 4px;display:grid;gap:4px}.olist b{display:inline-block;width:1.6em}
+.seg{flex-wrap:wrap;justify-content:flex-end}
+.seg button{min-width:48px;min-height:44px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px}
 .seg button[aria-pressed=true]{background:var(--green);color:#fff;border-color:var(--green)}
 .verdict{font-weight:700;font-size:18px;margin:12px 0 6px}
 .verdict.ok{color:var(--ok)}.verdict.no{color:var(--bad)}
@@ -105,6 +107,17 @@ select,input[type=date],input[type=text],textarea{font:inherit;font-size:16px;pa
 .tile b{display:block;font:700 30px "Inter Tight",sans-serif}
 .card{border:1px solid var(--line);border-radius:16px;padding:28px 22px;min-height:220px;display:grid;place-items:center;text-align:center;background:var(--card);font-size:20px}
 .card .back{font-size:17px;color:var(--ink2);margin-top:14px}
+.wgrp h3{margin:22px 0 6px;font-size:17px}
+.wl{list-style:none;padding:0;margin:0;border-top:1px solid var(--line)}
+.wl li{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 44px;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.wl .t{font-weight:700}.wl .t.hot::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--coral);margin-right:6px;vertical-align:2px}
+.wl .x{color:transparent;background:var(--card);border-radius:4px;user-select:none}
+.wl li.show .x{color:inherit;background:none}
+.wl button{width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink2)}
+.wl button[aria-pressed=true]{background:var(--green);color:#fff;border-color:var(--green)}
+.wl li.known .t,.wl li.known .d{color:var(--ink2)}
+.wl li:not(.show) .x{color:transparent!important}
+@media(max-width:600px){.wl li{grid-template-columns:minmax(0,1fr) 44px}.wl .d{grid-column:1;grid-row:2}.wl button{grid-row:1/3;grid-column:2}}
 .pts{list-style:none;padding:0;display:grid;gap:8px}
 .pts li{border-left:4px solid var(--line);padding:6px 12px;background:var(--card);border-radius:0 8px 8px 0}
 .pts li.hot{border-left-color:var(--coral)}
@@ -141,6 +154,7 @@ select,input[type=date],input[type=text],textarea{font:inherit;font-size:16px;pa
       <a href="#today">오늘 할 일</a>
       <a href="#quiz">문제풀이</a>
       <a href="#mock">모의고사</a>
+      <a href="#words">단어장</a>
       <a href="#cards">용어 카드</a>
       <a href="#points">핵심 정리</a>
       <a href="#stats">기록·설정</a>
@@ -190,6 +204,19 @@ select,input[type=date],input[type=text],textarea{font:inherit;font-size:16px;pa
       <div class="mocks" id="mocks"></div>
     </div>
     <div id="mockRun" hidden></div>
+  </section>
+
+  <section id="v-words" hidden>
+    <h2>단어장</h2>
+    <p class="muted">한 번에 훑어보고, <b>가리기</b>로 한쪽을 숨긴 채 떠올려 보세요. 줄을 누르면 가린 쪽이 보입니다. 다 외운 단어는 ✓를 누르면 용어 카드와 같이 기록됩니다.</p>
+    <div class="row">
+      <select id="wSet" aria-label="범위"><option value="hot">시험출제 표시 용어</option><option value="miss">아직 못 외운 것</option><option value="all">전체</option></select>
+      <select id="wTopic" aria-label="영역"></select>
+      <select id="wHide" aria-label="가리기"><option value="none">다 보기</option><option value="def">뜻 가리기</option><option value="term">용어 가리기</option></select>
+      <input type="text" id="wFind" placeholder="찾기" aria-label="용어 찾기" style="flex:1 1 140px">
+    </div>
+    <p class="muted" id="wCount"></p>
+    <div id="words"></div>
   </section>
 
   <section id="v-cards" hidden>
@@ -360,7 +387,7 @@ function plan() {
     P('m2', '모듈 2 생성형 AI·에이전트 40문항 풀기', { quiz: ['M', 2] }),
     P('m1', '모듈 1 책임 있는 AI 21문항 풀기 + 6원칙 외우기', { quiz: ['M', 1] }),
     P('w1', '틀린 문제 다시 풀기 (오답 0개까지)', { quiz: ['wrong', 0] }),
-    P('c1', '시험출제 용어 카드 한 바퀴 (정의 → 용어)', { cards: 'hot' }),
+    P('c1', '단어장: 시험출제 용어 58개 훑기 → 뜻 가리기로 떠올려 보기', { words: 1 }),
   ];
   const mid = [
     P('m5', '모듈 5 컴퓨터 비전 23문항', { quiz: ['M', 5] }),
@@ -377,7 +404,7 @@ function plan() {
     P('w3', '오전: 틀린 문제만 다시 풀기', { quiz: ['wrong', 0] }),
     P('mk2', '모의고사 2회 — 목표 85% 이상', { mock: 1 }),
     P('pt', '핵심 정리 시험출제만 훑기 (20분)', { points: 1 }),
-    P('c2', '모르는 용어 카드만 다시', { cards: 'miss' }),
+    P('c2', '단어장: 아직 못 외운 것만, 용어 가리기로 확인', { words: 1 }),
     P('go', `${S.time} 시작 10분 전: 휴대폰으로 Zoom 입장 · PC 프로그램 모두 종료 · 감독관 안내에 따라 Compass Cloud 로그인`),
   ];
   if (n >= 2) {
@@ -426,6 +453,7 @@ function actLink(it) {
   if (a.mock) return `<a href="#mock">모의고사로 →</a>`;
   if (a.cards) return `<a href="#cards" data-cards="${a.cards}">카드 열기 →</a>`;
   if (a.points) return `<a href="#points">핵심 정리로 →</a>`;
+  if (a.words) return `<a href="#words">단어장 열기 →</a>`;
   return '';
 }
 function renderResume() {
@@ -466,6 +494,7 @@ function runAct(a) {
   else if (a.mock) location.hash = 'mock';
   else if (a.cards) { $('cSet').value = a.cards; location.hash = 'cards'; startCards(); }
   else if (a.points) location.hash = 'points';
+  else if (a.words) location.hash = 'words';
 }
 
 /* ---------- question rendering (shared by quiz and mock) ---------- */
@@ -473,7 +502,9 @@ function qView(q, opts) {
   const g = q.grading;
   let body = `<div class="stem">${q.stem}</div>`;
   if (g.kind === 'mc' || g.kind === 'multi') {
-    body += `${g.kind === 'multi' ? `<p class="muted">정답 ${g.answer.length}개를 고르세요.</p>` : ''}<div class="opts">${g.options.map(([k, v]) => `<button class="opt" data-k="${k}" aria-pressed="false"><b>${k}.</b><span>${esc(v)}</span></button>`).join('')}</div>`;
+    body += `${g.kind === 'multi' ? `<p class="pill bad" style="background:var(--coral);color:#1a0b07">복수 정답 · ${g.answer.length}개를 고른 뒤 채점을 누르세요</p>` : ''}<div class="opts">${g.options.map(([k, v]) => `<button class="opt" data-k="${k}" aria-pressed="false"><b>${k}.</b><span>${esc(v)}</span></button>`).join('')}</div>`;
+  } else if (g.kind === 'slots') {
+    body += `<ol class="olist">${g.options.map(([k, v]) => `<li><b>${k}.</b> ${esc(v)}</li>`).join('')}</ol><p class="muted">항목마다 알맞은 보기를 하나씩 고르세요. 같은 보기를 여러 번 골라도 됩니다.</p><div class="yn">${g.statements.map((st, i) => `<div class="ynrow" data-i="${i}"><span>${i + 1}. ${esc(st)}</span><span class="seg">${g.options.map(([k]) => `<button data-v="${k}" aria-pressed="false">${k}</button>`).join('')}</span></div>`).join('')}</div>`;
   } else if (g.kind === 'yn') {
     body += `<div class="yn">${g.statements.map((s, i) => `<div class="ynrow" data-i="${i}"><span>${i + 1}. ${esc(s)}</span><span class="seg"><button data-v="1" aria-pressed="false">예</button><button data-v="0" aria-pressed="false">아니오</button></span></div>`).join('')}</div>`;
   } else {
@@ -493,7 +524,7 @@ function bindAnswer(box, q, onReady) {
   box.querySelectorAll('.ynrow').forEach(r => r.querySelectorAll('button').forEach(b => b.onclick = () => {
     if (box.dataset.locked) return;
     r.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', 'false')); b.setAttribute('aria-pressed', 'true');
-    yn[+r.dataset.i] = b.dataset.v === '1';
+    yn[+r.dataset.i] = g.kind === 'yn' ? b.dataset.v === '1' : b.dataset.v;
     onReady(g.statements.every((_, i) => yn[i] !== undefined), false);
   }));
   return {
@@ -503,15 +534,15 @@ function bindAnswer(box, q, onReady) {
         box.querySelectorAll('.opt').forEach(b => { const k = b.dataset.k; if (g.answer.includes(k)) b.classList.add('right'); else if (pick.has(k)) b.classList.add('wrong'); });
         return pick.size === g.answer.length && g.answer.every(a => pick.has(a));
       }
-      if (g.kind === 'yn') {
+      if (g.kind === 'yn' || g.kind === 'slots') {
         let ok = true;
         box.querySelectorAll('.ynrow').forEach(r => { const i = +r.dataset.i; const good = yn[i] === g.answer[i]; ok = ok && good; r.classList.add(good ? 'right' : 'wrong'); });
         return ok;
       }
       return null;
     },
-    answered() { return g.kind === 'self' || (g.kind === 'yn' ? g.statements.every((_, i) => yn[i] !== undefined) : pick.size > 0); },
-    picked() { return g.kind === 'yn' ? yn.map(v => v ? '예' : '아니오').join(' / ') : [...pick].sort().join(', '); }
+    answered() { return g.kind === 'self' || (g.statements ? g.statements.every((_, i) => yn[i] !== undefined) : pick.size > 0); },
+    picked() { return g.kind === 'yn' ? yn.map(v => v ? '예' : '아니오').join(' / ') : g.kind === 'slots' ? yn.join(' / ') : [...pick].sort().join(', '); }
   };
 }
 
@@ -519,7 +550,7 @@ function bindAnswer(box, q, onReady) {
 function topicOptions(sel, withAll = true) {
   $(sel).innerHTML = (withAll ? '<option value="0">모든 영역</option>' : '') + Object.entries(TOP).map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join('');
 }
-['qTopic', 'cTopic', 'pTopic'].forEach(s => topicOptions(s));
+['qTopic', 'cTopic', 'pTopic', 'wTopic'].forEach(s => topicOptions(s));
 function quizPool() {
   const set = $('qSet').value, t = +$('qTopic').value;
   let p = Q.filter(q => !t || q.topic === t);
@@ -738,6 +769,29 @@ function showCard() {
 $('cStart').onclick = startCards;
 $('cDir').addEventListener('change', () => CR && showCard());
 
+/* ---------- word list ---------- */
+function renderWords() {
+  const set = $('wSet').value, t = +$('wTopic').value, hide = $('wHide').value, f = $('wFind').value.trim().toLowerCase();
+  let p = CARDS.filter(c => (!t || c.topic === t) && (set !== 'hot' || c.hot) && (set !== 'miss' || cs(c.id) !== 1));
+  if (f) p = p.filter(c => (c.term + ' ' + c.def).toLowerCase().includes(f));
+  const known = p.filter(c => cs(c.id) === 1).length;
+  $('wCount').textContent = `${p.length}개 · 외움 ${known}개`;
+  const groups = {};
+  p.forEach(c => (groups[c.topic] ||= []).push(c));
+  $('words').innerHTML = Object.entries(groups).map(([tp, list]) => `<div class="wgrp"><h3>${esc(TOP[tp])} <span class="muted">${list.length}</span></h3><ul class="wl">${list.map(c => `<li data-id="${c.id}" class="${cs(c.id) === 1 ? 'known' : ''}"><span class="t${c.hot ? ' hot' : ''}${hide === 'term' ? ' x' : ''}">${esc(c.term)}</span><span class="d${hide === 'def' ? ' x' : ''}">${esc(c.def)}</span><button aria-pressed="${cs(c.id) === 1}" aria-label="외웠음 표시">✓</button></li>`).join('')}</ul></div>`).join('') || '<p>해당하는 단어가 없습니다.</p>';
+}
+['wSet', 'wTopic', 'wHide'].forEach(x => $(x).addEventListener('change', renderWords));
+$('wFind').addEventListener('input', renderWords);
+$('words').addEventListener('click', e => {
+  const li = e.target.closest('li[data-id]'); if (!li) return;
+  if (e.target.closest('button')) {
+    const id = li.dataset.id, on = cs(id) !== 1;
+    S.c[id] = on ? 1 : 0; save();
+    e.target.setAttribute('aria-pressed', on); li.classList.toggle('known', on);
+    const p = $('wCount').textContent.match(/(\d+)개 · 외움 (\d+)/); if (p) $('wCount').textContent = `${p[1]}개 · 외움 ${+p[2] + (on ? 1 : -1)}개`;
+  } else li.classList.toggle('show');
+});
+
 /* ---------- points ---------- */
 function renderPoints() {
   const hot = $('pSet').value === 'hot', t = +$('pTopic').value;
@@ -767,7 +821,7 @@ $('resetYes').onclick = () => { const ex = S.exam, tm = S.time; S = blank(); S.e
 let tt; function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2600); }
 
 /* ---------- routing ---------- */
-const VIEWS = ['today', 'quiz', 'mock', 'cards', 'points', 'stats'];
+const VIEWS = ['today', 'quiz', 'mock', 'words', 'cards', 'points', 'stats'];
 function route() {
   const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'today';
   VIEWS.forEach(x => $('v-' + x).hidden = x !== v);
@@ -776,6 +830,7 @@ function route() {
   if (v === 'quiz' && !QZ) { updateQCount(); renderResume(); }
   if (v === 'mock' && !MK) renderMocks();
   if (v === 'cards') updateCCount();
+  if (v === 'words') renderWords();
   if (v === 'points') renderPoints();
   if (v === 'stats') renderStats();
 }

@@ -77,6 +77,37 @@ def build_grading(stem_md, ans):
         m = re.match(r"^(?:[-*]\s+)?([A-H])[.)]\s+(.+)$", l)
         if m and m.group(1) not in opts:
             opts[m.group(1)] = strip_md(m.group(2))
+    for l in lines:
+        if "선택지:" in l:
+            for k, v in re.findall(r"([A-H])\.\s*([^/]+?)\s*(?:/|$)", strip_md(l.split("선택지:", 1)[1])):
+                opts.setdefault(k, v.strip())
+    raw_parts = [p.strip() for p in re.split(r"\s+/\s+", ans) if p.strip()]
+    # one choice per slot: "1번 B. x / 2번 A. y"  or  "문장 → A. 공정성 / ..."
+    slot = [re.match(r"^(?:(\d+)번\s*)?(?:(.+?)\s*→\s*)?([A-H])\.\s*(.*)$", p) for p in raw_parts]
+    if len(raw_parts) >= 2 and all(slot) and all(m.group(1) or m.group(2) for m in slot):
+        for m in slot:
+            opts.setdefault(m.group(3), m.group(4))
+        stmts = []
+        for l in lines:
+            mm = re.match(r"^(?:\*\*)?(\d+)[.)](?:\*\*)?\s+(.+)", l)
+            if mm:
+                stmts.append(strip_md(mm.group(2)))
+        if len(stmts) != len(slot):
+            stmts = [strip_md(m.group(2)) if m.group(2) else f"{i+1}번" for i, m in enumerate(slot)]
+        return {"kind": "slots", "statements": stmts,
+                "options": [[k, v] for k, v in sorted(opts.items())],
+                "answer": [m.group(3) for m in slot]}
+    # choose several: "A. x / D. y" or "A. x E. y" with a "두 개 선택" stem
+    many = re.findall(r"(?:^|\s|/)([A-H])\.\s", " " + ans)
+    if len(opts) >= 2 and len(set(many)) >= 2 and (len(raw_parts) >= 2 or re.search(r"두 개|두 가지|세 개|모두", text)):
+        letters = [x for x in dict.fromkeys(many) if x in opts]
+        if len(letters) >= 2:
+            return {"kind": "multi", "options": [[k, v] for k, v in sorted(opts.items())], "answer": letters}
+    opts = {}
+    for l in lines:
+        m = re.match(r"^(?:[-*]\s+)?([A-H])[.)]\s+(.+)$", l)
+        if m and m.group(1) not in opts:
+            opts[m.group(1)] = strip_md(m.group(2))
     if len(opts) >= 2:
         letters = re.findall(r"(?:^|[,\s/와및])([A-H])(?=[.,)\s]|$)", ans[:12])
         lead = re.match(r"^([A-H](?:\s*,\s*[A-H])*)(?:[.)]|\s|$)", ans)
@@ -114,11 +145,11 @@ def split_details(sec):
 
 
 def remove_options_from_stem(stem_md, grading):
-    if grading["kind"] in ("mc", "multi"):
+    if grading["kind"] in ("mc", "multi", "slots"):
         out = []
         for l in stem_md.split("\n"):
             c = re.sub(r"^> ?", "", l).strip()
-            if re.match(r"^(?:[-*]\s+)?([A-H])[.)]\s+", c) or c in ("**선택지:**",):
+            if re.match(r"^(?:[-*]\s+)?([A-H])[.)]\s+", c) or c in ("**선택지:**",) or (grading["kind"] == "slots" and "선택지:" in c):
                 continue
             if grading.get("unlettered") and re.match(r"^[-*]\s+", c):
                 continue
